@@ -40,3 +40,14 @@ __screenshots__/
 
 # Environment Variables
 .env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# SQLite
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
