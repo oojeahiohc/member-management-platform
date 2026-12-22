@@ -1,20 +1,25 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { deleteMember, getMembers } from '../api/memberApi'
+import { storeToRefs } from 'pinia'
+import { useMemberStore } from '../stores/memberStore'
 
-// 1. 반응형 상태 선언
-const members = ref([])            // Server에서 응답받은 회원 목록
-const loading = ref(false)         // 조회 진행 여부
-const errorMessage = ref('')       // 조회 오류
-const deleteErrorMessage = ref('') // 삭제 오류
-const keyword = ref('')            // 이름 검색어
+// 1. Store 가져오기
+const store = useMemberStore()
 
-// 2. 회원 검색
-// 이미 조회한 회원 목록을 대상으로 검색 결과 계산
+// Store의 State를 반응성을 유지하면서 가져오기
+const { members, loading, errorMessage } = storeToRefs(store)
+
+// 2. Local State 선언
+// 현재 화면에서만 사용하는 검색어와 삭제 오류
+const keyword = ref('')
+const deleteErrorMessage = ref('')
+
+// 3. 회원 검색
+// Store에서 가져온 회원 목록을 대상으로 검색 결과 계산
 const filteredMembers = computed(() => {
     const value = keyword.value.trim()
 
-    // 검색어가 없으면 전체 회원 반환
+    // 검색어가 없으면 전체 회원 목록 반환
     if (value === '') {
         return members.value
     }
@@ -23,27 +28,9 @@ const filteredMembers = computed(() => {
     return members.value.filter(member => member.name.includes(value))
 })
 
-// 3. 회원 목록 조회
-async function loadMembers() {
-    loading.value = true
-    errorMessage.value = ''
-
-    try {
-        // 회원 목록 조회 API 호출 및 응답 데이터 저장
-        const response = await getMembers()
-        console.log(response.data)
-        members.value = response.data
-    } catch (error) {
-        console.error(error)
-        errorMessage.value = '회원 목록을 불러오지 못했습니다.'
-    } finally {
-        loading.value = false
-    }
-}
-
 // 4. 회원 삭제
 async function removeMember(id) {
-    // 삭제 확인창에서 취소하면 함수 종료
+    // 삭제 여부는 View에서 확인
     if (!confirm('삭제하시겠습니까?')) {
         return
     }
@@ -51,32 +38,32 @@ async function removeMember(id) {
     deleteErrorMessage.value = ''
 
     try {
-        // 회원 삭제 후 Server의 최신 목록 조회
-        await deleteMember(id)
-        await loadMembers()
+        // 실제 회원 삭제 및 목록 재조회는 Store에서 처리
+        await store.removeMember(id)
     } catch (error) {
-        // 삭제 오류를 별도로 관리하여 기존 회원 목록 유지
+        // 삭제 요청 실패 시 기존 목록 유지 및 오류 메시지 출력
         console.error(error)
         deleteErrorMessage.value = '회원을 삭제하지 못했습니다.'
     }
 }
 
-// Component가 Mount되면 회원 목록 조회
-onMounted(loadMembers)
+// 5. Lifecycle 처리
+// Component가 Mount되면 Store의 회원 목록 조회 Action 실행
+onMounted(store.loadMembers)
 </script>
 
-<!-- 5. 회원 목록 Template -->
+<!-- 6. 회원 목록 Template -->
 <template>
     <section aria-labelledby="member-list-title">
         <h2 id="member-list-title">회원 목록</h2>
-        <!-- 검색 Input과 검색어 상태 연결 -->
+        <!-- 검색 Input과 Local State 연결 -->
         <p>
             <label for="member-search">이름 검색</label>
             <input id="member-search" v-model="keyword" type="search">
         </p>
-        <!-- 삭제 오류 메시지 출력 -->
+        <!-- View에서 관리하는 삭제 오류 메시지 -->
         <p v-if="deleteErrorMessage" role="alert">{{ deleteErrorMessage }}</p>
-        <!-- 조회 진행 상태 및 검색 결과에 따른 조건부 렌더링 -->
+        <!-- Store의 상태 및 검색 결과에 따른 조건부 렌더링 -->
         <p v-if="loading">회원 목록을 불러오는 중입니다.</p>
         <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
         <p v-else-if="members.length === 0">등록된 회원이 없습니다.</p>
@@ -94,20 +81,18 @@ onMounted(loadMembers)
                 </tr>
             </thead>
             <tbody>
-                <!-- 검색 결과 반복 출력 -->
+                <!-- Store에서 가져온 회원 목록의 검색 결과 반복 출력 -->
                 <tr v-for="member in filteredMembers" :key="member.member_id">
                     <td>{{ member.member_id }}</td>
                     <td>
-                        <!-- 회원 상세 화면 이동 -->
                         <RouterLink :to="'/members/' + member.member_id">{{ member.name }}</RouterLink>
                     </td>
                     <td>{{ member.age }}</td>
                     <td>{{ member.gender }}</td>
                     <td>{{ member.region }}</td>
                     <td>
-                        <!-- 회원 수정 화면 이동 -->
                         <RouterLink :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
-                        <!-- 회원 번호를 삭제 함수에 전달 -->
+                        <!-- View의 삭제 처리 함수 연결 -->
                         <button type="button" @click="removeMember(member.member_id)">삭제</button>
                     </td>
                 </tr>
