@@ -1,13 +1,14 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import BasePanel from '../components/BasePanel.vue'
 import { getMember } from '../api/memberApi'
 
-// 1. 현재 Route 및 반응형 상태 선언
+// 1. Route 및 반응형 상태 선언
 const route = useRoute()
-const member = ref(null)     // 조회한 회원 객체
-const loading = ref(false)   // 조회 진행 여부
-const errorMessage = ref('') // 조회 오류
+const member = ref(null)
+const loading = ref(false)
+const errorMessage = ref('')
 
 // 2. 회원 상세 조회
 async function loadMember() {
@@ -15,7 +16,7 @@ async function loadMember() {
     errorMessage.value = ''
 
     try {
-        // Route Parameter를 이용하여 회원 정보 조회
+        // URL의 회원 번호를 이용하여 회원 정보 조회
         const response = await getMember(route.params.id)
         member.value = response.data
     } catch (error) {
@@ -26,14 +27,16 @@ async function loadMember() {
     }
 }
 
-// Component가 Mount되면 회원 상세 조회
 onMounted(loadMember)
 </script>
-<!-- 3. 회원 상세 Template -->
+<!-- 3. BasePanel 및 Slot 적용 -->
 <template>
-    <article>
-        <h2>회원 상세</h2>
-        <!-- 로딩, 조회 오류 및 회원 정보 조건부 렌더링 -->
+    <BasePanel aria-labelledby="member-detail-title">
+        <!-- header Slot: 회원 상세 제목 -->
+        <template #header>
+            <h2 id="member-detail-title">회원 상세</h2>
+        </template>
+        <!-- 기본 Slot: 로딩, 오류 및 회원 정보 -->
         <p v-if="loading">회원 정보를 불러오는 중입니다.</p>
         <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
         <dl v-else-if="member">
@@ -48,8 +51,10 @@ onMounted(loadMember)
             <dt>지역</dt>
             <dd>{{ member.region }}</dd>
         </dl>
-        <!-- 수정 및 목록 화면 이동 -->
-        <RouterLink v-if="member" :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
-        <RouterLink to="/members">목록</RouterLink>
-    </article>
+        <!-- footer Slot: 수정 및 목록 이동 링크 -->
+        <template #footer>
+            <RouterLink v-if="member" :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
+            <RouterLink to="/members">목록</RouterLink>
+        </template>
+    </BasePanel>
 </template>

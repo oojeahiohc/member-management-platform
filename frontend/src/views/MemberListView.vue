@@ -2,68 +2,77 @@
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMemberStore } from '../stores/memberStore'
+import BasePanel from '../components/BasePanel.vue'
+import ConfirmModal from '../components/ConfirmModal.vue'
 
-// 1. Store 가져오기
+// 1. Store 및 Local State 선언
 const store = useMemberStore()
 
-// Store의 State를 반응성을 유지하면서 가져오기
-const { members, loading, errorMessage } = storeToRefs(store)
+// Store의 State와 Getter를 반응성을 유지하면서 가져오기
+const { members, memberCount, loading, errorMessage } = storeToRefs(store)
 
-// 2. Local State 선언
-// 현재 화면에서만 사용하는 검색어와 삭제 오류
-const keyword = ref('')
-const deleteErrorMessage = ref('')
+const keyword = ref('')             // 검색어
+const deleteErrorMessage = ref('')  // 삭제 오류
 
-// 3. 회원 검색
-// Store에서 가져온 회원 목록을 대상으로 검색 결과 계산
+const deleteTarget = ref(null)  // 삭제 대상 회원 객체
+const deleting = ref(false)     // 삭제 요청 진행 여부
+
+// 2. 회원 검색
 const filteredMembers = computed(() => {
     const value = keyword.value.trim()
 
-    // 검색어가 없으면 전체 회원 목록 반환
     if (value === '') {
         return members.value
     }
 
-    // 이름에 검색어가 포함된 회원만 반환
     return members.value.filter(member => member.name.includes(value))
 })
 
-// 4. 회원 삭제
-async function removeMember(id) {
-    // 삭제 여부는 View에서 확인
-    if (!confirm('삭제하시겠습니까?')) {
+// 3. 회원 삭제
+async function removeMember() {
+    // 삭제 대상이 없거나 삭제 요청이 진행 중이면 함수 종료
+    if (!deleteTarget.value || deleting.value) {
         return
     }
 
-    deleteErrorMessage.value = ''
+    // 삭제 대상을 초기화하기 전에 회원 번호를 별도로 저장
+    const id = deleteTarget.value.member_id
+
+    deleteTarget.value = null     // Modal 닫기
+    deleteErrorMessage.value = '' // 기존 삭제 오류 초기화
+    deleting.value = true         // 삭제 요청 시작
 
     try {
-        // 실제 회원 삭제 및 목록 재조회는 Store에서 처리
+        // Store에서 회원 삭제 및 최신 목록 조회
         await store.removeMember(id)
     } catch (error) {
-        // 삭제 요청 실패 시 기존 목록 유지 및 오류 메시지 출력
         console.error(error)
         deleteErrorMessage.value = '회원을 삭제하지 못했습니다.'
+    } finally {
+        // 요청 성공 여부와 관계없이 삭제 상태 초기화
+        deleting.value = false
     }
 }
 
-// 5. Lifecycle 처리
-// Component가 Mount되면 Store의 회원 목록 조회 Action 실행
+// 4. Lifecycle 처리
 onMounted(store.loadMembers)
 </script>
 
-<!-- 6. 회원 목록 Template -->
+<!-- 5. 회원 목록 Template -->
 <template>
-    <section aria-labelledby="member-list-title">
-        <h2 id="member-list-title">회원 목록</h2>
-        <!-- 검색 Input과 Local State 연결 -->
+    <BasePanel aria-labelledby="member-list-title">
+        <!-- header Slot: 회원 목록 제목 -->
+        <template #header>
+            <h2 id="member-list-title">회원 목록</h2>
+        </template>
+        <!-- 기본 Slot: 검색 Input 및 회원 목록 -->
         <p>
             <label for="member-search">이름 검색</label>
             <input id="member-search" v-model="keyword" type="search">
         </p>
-        <!-- View에서 관리하는 삭제 오류 메시지 -->
+        <!-- 삭제 실패 시 기존 회원 목록 유지 및 오류 출력 -->
         <p v-if="deleteErrorMessage" role="alert">{{ deleteErrorMessage }}</p>
-        <!-- Store의 상태 및 검색 결과에 따른 조건부 렌더링 -->
+        <!-- 조회 상태와 검색 결과에 따른 조건부 렌더링 -->
         <p v-if="loading">회원 목록을 불러오는 중입니다.</p>
         <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
         <p v-else-if="members.length === 0">등록된 회원이 없습니다.</p>
@@ -81,7 +90,6 @@ onMounted(store.loadMembers)
                 </tr>
             </thead>
             <tbody>
-                <!-- Store에서 가져온 회원 목록의 검색 결과 반복 출력 -->
                 <tr v-for="member in filteredMembers" :key="member.member_id">
                     <td>{{ member.member_id }}</td>
                     <td>
@@ -92,11 +100,27 @@ onMounted(store.loadMembers)
                     <td>{{ member.region }}</td>
                     <td>
                         <RouterLink :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
-                        <!-- View의 삭제 처리 함수 연결 -->
-                        <button type="button" @click="removeMember(member.member_id)">삭제</button>
+                        <!-- 삭제 대상 저장 및 Modal 표시 -->
+                        <!-- 삭제 요청 중에는 Button 비활성화 -->
+                        <button type="button" :disabled="deleting" @click="deleteTarget = member">
+                            삭제
+                        </button>
                     </td>
                 </tr>
             </tbody>
         </table>
-    </section>
+        <!-- footer Slot: 검색 결과와 관계없이 전체 회원 수 출력 -->
+        <template #footer>
+            <p v-if="!loading && !errorMessage">전체 회원 {{ memberCount }}명</p>
+        </template>
+    </BasePanel>
+    <!-- 6. 삭제 확인 Modal 연결 -->
+    <!-- 삭제 대상이 있으면 Modal 표시, null이면 Unmount -->
+    <!-- 취소 시 선택 해제, 확인 시에만 삭제 API 호출 -->
+    <ConfirmModal
+        v-if="deleteTarget"
+        :member-name="deleteTarget.name"
+        @cancel="deleteTarget = null"
+        @confirm="removeMember"
+    />
 </template>
