@@ -1,4 +1,6 @@
 import { createApp } from 'vue'
 import App from './App.vue'
+import router from './router'
 
-createApp(App).mount('#app')
+// Application 생성 -> Router 등록 -> DOM 연결
+createApp(App).use(router).mount('#app')
