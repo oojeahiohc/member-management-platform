@@ -5,9 +5,9 @@ import { getMember } from '../api/memberApi'
 
 // 1. 현재 Route 및 반응형 상태 선언
 const route = useRoute()
-const member = ref(null)     // Server에서 응답받은 회원 객체
-const loading = ref(false)   // 회원 상세 조회 진행 여부
-const errorMessage = ref('') // 조회 오류 메시지
+const member = ref(null)     // 조회한 회원 객체
+const loading = ref(false)   // 조회 진행 여부
+const errorMessage = ref('') // 조회 오류
 
 // 2. 회원 상세 조회
 async function loadMember() {
@@ -15,9 +15,8 @@ async function loadMember() {
     errorMessage.value = ''
 
     try {
-        // URL의 회원 번호를 이용하여 상세 조회 API 호출
+        // Route Parameter를 이용하여 회원 정보 조회
         const response = await getMember(route.params.id)
-        // 응답받은 회원 객체를 반응형 상태에 저장
         member.value = response.data
     } catch (error) {
         console.error(error)
@@ -34,7 +33,7 @@ onMounted(loadMember)
 <template>
     <article>
         <h2>회원 상세</h2>
-        <!-- 로딩, 오류, 조회 결과에 따른 조건부 렌더링 -->
+        <!-- 로딩, 조회 오류 및 회원 정보 조건부 렌더링 -->
         <p v-if="loading">회원 정보를 불러오는 중입니다.</p>
         <p v-else-if="errorMessage" role="alert">{{ errorMessage }}</p>
         <dl v-else-if="member">
@@ -49,9 +48,8 @@ onMounted(loadMember)
             <dt>지역</dt>
             <dd>{{ member.region }}</dd>
         </dl>
-        <!-- 조회한 회원의 수정 화면으로 이동 -->
+        <!-- 수정 및 목록 화면 이동 -->
         <RouterLink v-if="member" :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
-        <!-- 회원 목록 화면으로 이동 -->
         <RouterLink to="/members">목록</RouterLink>
     </article>
 </template>
