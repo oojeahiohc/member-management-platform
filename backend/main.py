@@ -1,10 +1,14 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends, Request
 from pydantic import BaseModel
 import sqlite3
-from fastapi.middleware.cors import CORSMiddleware
+from auth import current_user, init_auth_db, router as auth_router
 
 # 1. FastAPI Application 생성
 app = FastAPI()
+
+# 인증 Router 등록 (로그인, 로그아웃, 인증 상태 조회 API)
+app.include_router(auth_router)
+
 
 # 2. Pydantic Model 정의
 # 회원 등록 및 수정 Request Body의 데이터 구조와 타입 정의
@@ -13,6 +17,7 @@ class MemberRequest(BaseModel):
     age: int
     gender: str
     region: str
+
 
 # 3. SQLite Database 연결
 DB_NAME = "member.db"
@@ -47,18 +52,25 @@ def init_db():
 # main.py가 실행 또는 import될 때 회원 Table 초기화
 init_db()
 
-# 6. CORS Middleware 등록
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Vue 개발 서버 Origin 허용
-    allow_credentials=True,  # 쿠키 등 인증 정보 허용
-    allow_methods=["*"],     # 모든 HTTP Method 허용
-    allow_headers=["*"],     # 모든 Request Header 허용
-)
+# JWT 폐기 Table 초기화
+init_auth_db()
+
+
+# 6. Response 저장 제한 Middleware
+@app.middleware("http")
+async def prevent_cache(request: Request, call_next):
+    # 다음 Middleware 또는 API 실행 후 Response 반환
+    response = await call_next(request)
+
+    # Browser 및 중간 Cache에 Response 저장 방지
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
 
 
 # 7. 회원 목록 조회 API
-@app.get("/members")
+# Depends(current_user): API 실행 전 JWT 검증
+@app.get("/members", dependencies=[Depends(current_user)])
 def get_members():
     conn = get_connection()
     cursor = conn.cursor()
@@ -78,7 +90,8 @@ def get_members():
 
 
 # 8. 회원 상세 조회 API
-@app.get("/members/{member_id}")
+# API 실행 전 JWT 검증
+@app.get("/members/{member_id}", dependencies=[Depends(current_user)])
 def get_member(member_id: int):
     conn = get_connection()
     cursor = conn.cursor()
@@ -102,7 +115,8 @@ def get_member(member_id: int):
 
 # 9. 회원 등록 API
 # 등록 성공 시 201 Created 반환
-@app.post("/members", status_code=201)
+# API 실행 전 JWT, Origin 및 CSRF Token 검증
+@app.post("/members", status_code=201, dependencies=[Depends(current_user)])
 def create_member(member: MemberRequest):
     conn = get_connection()
     cursor = conn.cursor()
@@ -130,7 +144,8 @@ def create_member(member: MemberRequest):
 
 
 # 10. 회원 수정 API
-@app.put("/members/{member_id}")
+# API 실행 전 JWT, Origin 및 CSRF Token 검증
+@app.put("/members/{member_id}", dependencies=[Depends(current_user)])
 def update_member(member_id: int, member: MemberRequest):
     conn = get_connection()
     cursor = conn.cursor()
@@ -153,8 +168,10 @@ def update_member(member_id: int, member: MemberRequest):
 
     return {"message": "수정되었습니다."}
 
+
 # 11. 회원 삭제 API
-@app.delete("/members/{member_id}")
+# API 실행 전 JWT, Origin 및 CSRF Token 검증
+@app.delete("/members/{member_id}", dependencies=[Depends(current_user)])
 def delete_member(member_id: int):
     conn = get_connection()
     cursor = conn.cursor()
