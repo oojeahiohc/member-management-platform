@@ -1,5 +1,6 @@
-fastapi
+fastapi>=0.121.1
 uvicorn[standard]
 PyJWT
 pwdlib[argon2]
 python-dotenv
+pydantic>=2
