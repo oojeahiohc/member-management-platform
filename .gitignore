@@ -40,6 +40,8 @@ __screenshots__/
 
 # Environment Variables
 .env
+.env.*
+!.env.example
 
 # Python
 .venv/

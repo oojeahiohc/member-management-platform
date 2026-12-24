@@ -2,12 +2,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from auth import init_auth_db, router as auth_router
-from app.database import init_db
 from app.routers.member_router import router as member_router
 from app.services.member_service import InvalidName, MemberNotFound
 
 # 1. Database 초기화
-init_db()      # 회원 Table 생성
 init_auth_db() # JWT 폐기 Table 생성
 
 # 2. FastAPI Application 생성

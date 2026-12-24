@@ -5,3 +5,5 @@ pwdlib[argon2]
 python-dotenv
 pydantic>=2
 SQLAlchemy>=2.0,<3
+alembic>=1.13
+psycopg[binary]>=3

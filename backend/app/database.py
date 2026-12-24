@@ -1,38 +1,42 @@
+import os
 from pathlib import Path
 
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-# 1. 기존 SQLite Database의 절대 경로 지정
+# 1. 기존 SQLite 파일 및 환경 변수 설정
 DB_PATH = Path(__file__).resolve().parents[1] / "member.db"
-DATABASE_URL = "sqlite:///" + DB_PATH.as_posix()
 
-# 2. Database 연결을 관리하는 Engine 생성
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False}
+load_dotenv(DB_PATH.parent / ".env")
+
+# 2. DATABASE_URL이 없으면 SQLite 사용
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "sqlite:///" + DB_PATH.as_posix()
 )
 
-# 3. Session Factory 생성
+# SQLite를 사용할 때만 스레드 관련 옵션 적용
+options = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
+
+# 3. Database Engine 생성
+engine = create_engine(
+    DATABASE_URL,
+    connect_args=options,
+    pool_pre_ping=True # Pool에서 연결을 가져올 때 유효성 검사
+)
+
+# 4. Session Factory 생성
 SessionLocal = sessionmaker(
     bind=engine,
     expire_on_commit=False
 )
 
-# 4. ORM Model의 공통 Base 클래스 정의
+# 5. ORM Model의 공통 Base 정의
 class Base(DeclarativeBase):
     pass
 
-# 5. Session 및 Transaction 관리
+# 6. Session 및 Transaction 관리
 def get_db():
-    # 정상 종료 시 commit, 예외 발생 시 rollback 및 Session 종료
     with SessionLocal.begin() as db:
         yield db
-
-# 6. Table 초기화
-def init_db():
-    # ORM Model을 import하여 Base.metadata에 Table 정보 등록
-    from app.models.member_entity import Member
-
-    # 존재하지 않는 Table만 생성
-    Base.metadata.create_all(engine)
