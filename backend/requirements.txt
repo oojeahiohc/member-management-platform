@@ -4,3 +4,4 @@ PyJWT
 pwdlib[argon2]
 python-dotenv
 pydantic>=2
+SQLAlchemy>=2.0,<3

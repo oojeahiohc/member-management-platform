@@ -1,39 +1,38 @@
-import sqlite3
 from pathlib import Path
 
-# 1. 기존 backend/member.db 파일의 절대 경로 지정
-DB_NAME = Path(__file__).resolve().parents[1] / "member.db"
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-# 2. Database 연결 및 Transaction 관리
+# 1. 기존 SQLite Database의 절대 경로 지정
+DB_PATH = Path(__file__).resolve().parents[1] / "member.db"
+DATABASE_URL = "sqlite:///" + DB_PATH.as_posix()
+
+# 2. Database 연결을 관리하는 Engine 생성
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False}
+)
+
+# 3. Session Factory 생성
+SessionLocal = sessionmaker(
+    bind=engine,
+    expire_on_commit=False
+)
+
+# 4. ORM Model의 공통 Base 클래스 정의
+class Base(DeclarativeBase):
+    pass
+
+# 5. Session 및 Transaction 관리
 def get_db():
-    # SQLite 연결을 다른 스레드에서도 사용할 수 있도록 설정
-    db = sqlite3.connect(DB_NAME, check_same_thread=False)
-    db.row_factory = sqlite3.Row # Column Name으로 조회 결과에 접근
+    # 정상 종료 시 commit, 예외 발생 시 rollback 및 Session 종료
+    with SessionLocal.begin() as db:
+        yield db
 
-    try:
-        yield db       # Database 연결 객체 제공
-        db.commit()    # 변경 사항 저장
-    except Exception:
-        db.rollback()  # 변경 사항 취소
-        raise
-    finally:
-        db.close()     # 연결 종료
-
-# 3. 회원 Table 생성
+# 6. Table 초기화
 def init_db():
-    db = sqlite3.connect(DB_NAME)
+    # ORM Model을 import하여 Base.metadata에 Table 정보 등록
+    from app.models.member_entity import Member
 
-    try:
-        db.execute("""
-            CREATE TABLE IF NOT EXISTS member (
-                member_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                age INTEGER NOT NULL,
-                gender TEXT NOT NULL,
-                region TEXT NOT NULL
-            )
-        """)
-
-        db.commit()
-    finally:
-        db.close()
+    # 존재하지 않는 Table만 생성
+    Base.metadata.create_all(engine)

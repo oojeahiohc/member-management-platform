@@ -1,53 +1,59 @@
+from sqlalchemy import select
+
+from app.models.member_entity import Member
+
 # 1. 전체 회원 조회
 def find_all(db):
-    # fetchall(): 조회된 모든 Row 반환
-    rows = db.execute(
-        "SELECT * FROM member ORDER BY member_id"
-    ).fetchall()
-
-    # 각 Row를 Dict로 변환하여 List 반환
-    return [dict(row) for row in rows]
+    # 회원 번호 기준으로 정렬한 Member 객체 목록 반환
+    return db.scalars(
+        select(Member).order_by(Member.member_id)
+    ).all()
 
 
 # 2. 회원 상세 조회
 def find_by_id(db, member_id):
-    # ?: SQL에 값을 바인딩하기 위한 Placeholder
-    # fetchone(): 조회된 Row 한 개 반환
-    row = db.execute(
-        "SELECT * FROM member WHERE member_id = ?",
-        (member_id,)
-    ).fetchone()
-
-    return dict(row) if row else None
+    # Primary Key를 기준으로 회원 조회
+    return db.get(Member, member_id)
 
 
 # 3. 회원 등록
 def create(db, member):
-    cursor = db.execute(
-        "INSERT INTO member (name, age, gender, region) VALUES (?, ?, ?, ?)",
-        (member.name, member.age, member.gender, member.region)
-    )
+    # Pydantic Model을 Dictionary로 변환하여 ORM 객체 생성
+    row = Member(**member.model_dump())
 
-    # lastrowid: INSERT 시 자동 생성된 회원 번호
-    return find_by_id(db, cursor.lastrowid)
+    # 생성한 객체를 Session에 추가
+    db.add(row)
+
+    # INSERT 실행 및 자동 생성된 회원 번호 반영
+    db.flush()
+
+    return row
 
 
 # 4. 회원 수정
 def update(db, member_id, member):
-    cursor = db.execute(
-        "UPDATE member SET name = ?, age = ?, gender = ?, region = ? WHERE member_id = ?",
-        (member.name, member.age, member.gender, member.region, member_id)
-    )
+    row = find_by_id(db, member_id)
 
-    # rowcount: SQL 실행으로 영향을 받은 Row 개수
-    return cursor.rowcount > 0
+    # 수정할 회원이 존재하지 않으면 False 반환
+    if row is None:
+        return False
+
+    # 요청 데이터의 Key를 이용하여 객체 속성값 변경
+    # Session이 변경 사항을 추적하여 UPDATE 실행
+    for key, value in member.model_dump().items():
+        setattr(row, key, value)
+
+    return True
 
 
 # 5. 회원 삭제
 def delete(db, member_id):
-    cursor = db.execute(
-        "DELETE FROM member WHERE member_id = ?",
-        (member_id,)
-    )
+    row = find_by_id(db, member_id)
 
-    return cursor.rowcount > 0
+    if row is None:
+        return False
+
+    # 객체를 삭제 대상으로 지정
+    db.delete(row)
+
+    return True
