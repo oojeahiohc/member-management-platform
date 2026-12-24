@@ -1,53 +1,46 @@
 import os
-import sqlite3
-from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from secrets import compare_digest, token_urlsafe
 
 import jwt
-from dotenv import load_dotenv
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from pwdlib import PasswordHash
 
-# 1. 인증 환경 설정
-load_dotenv()
+from app.database import get_db
+from app.repositories import revoked_token_repository as repo
 
+# 1. 인증 환경 설정
+# database.py에서 backend/.env 환경 변수를 불러옴
 router = APIRouter()
 
-secret = os.environ["JWT_SECRET"]       # JWT 서명 및 검증에 사용할 비밀 키
-admin_hash = os.environ["ADMIN_HASH"]   # 관리자 비밀번호 해시
-app_origins = os.environ["APP_ORIGIN"].split(",")   # 허용된 요청 출처
+secret = os.environ["JWT_SECRET"]
+admin_hash = os.environ["ADMIN_HASH"]
+
+# 쉼표로 구분한 허용 Origin 관리
+app_origins = {
+    origin.strip()
+    for origin in os.environ["APP_ORIGIN"].split(",")
+    if origin.strip()
+}
 
 passwords = PasswordHash.recommended()
 
-COOKIE_NAME = "__Host-access_token" # JWT Cookie 이름
-TOKEN_MINUTES = 15  # JWT 유효 시간(분)
-DB_NAME = "member.db"
+COOKIE_NAME = "__Host-access_token"
+TOKEN_MINUTES = 15
+
+# Database 연결 의존성 설정
+DB = Depends(get_db, scope="function")
 
 
+# 2. 로그인 요청 Model
 class LoginRequest(BaseModel):
     username: str
     password: str
 
 
-# 2. JWT 폐기 Table 생성
-def init_auth_db():
-    # closing(): with Block 종료 시 DB 연결의 close() 호출
-    with closing(sqlite3.connect(DB_NAME)) as conn:
-        conn.execute("""
-            CREATE TABLE IF NOT EXISTS revoked_token (
-                jti TEXT PRIMARY KEY,
-                expires_at INTEGER NOT NULL
-            )
-        """)
-
-        conn.commit()
-
-
 # 3. 인증 실패 및 Origin 검증
 def unauthorized():
-    # 공통 401 오류 생성
     return HTTPException(
         status_code=401,
         detail="인증이 필요합니다."
@@ -65,15 +58,14 @@ def check_origin(request: Request):
 # 4. 로그인 및 JWT 발급
 @router.post("/login", dependencies=[Depends(check_origin)])
 def login(form: LoginRequest, response: Response):
-    # 관리자 아이디 및 비밀번호 해시 검증
+    # 관리자 아이디 및 비밀번호 검증
     if not passwords.verify(form.password, admin_hash) or form.username != "admin":
         raise unauthorized()
 
-    # CSRF Token 및 만료 시간 생성
-    csrf = token_urlsafe(32) # 예측하기 어려운 무작위 문자열 생성
+    csrf = token_urlsafe(32)
     expires = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_MINUTES)
 
-    # 사용자 식별자, 만료 시간, 고유 식별자 및 CSRF Token에 서명
+    # JWT 생성 및 서명
     token = jwt.encode(
         {
             "sub": "admin",
@@ -96,7 +88,7 @@ def login(form: LoginRequest, response: Response):
         samesite="strict"
     )
 
-    # JWT는 JSON Response에 포함하지 않음
+    # 사용자 아이디 및 CSRF Token 반환
     return {
         "username": "admin",
         "csrf_token": csrf
@@ -106,9 +98,9 @@ def login(form: LoginRequest, response: Response):
 # 5. JWT 및 CSRF 검증
 def current_user(
     request: Request,
-    token: str | None = Cookie(default=None, alias=COOKIE_NAME)
+    token: str | None = Cookie(default=None, alias=COOKIE_NAME),
+    db=DB
 ):
-    # Cookie가 없다면 인증 실패
     if not token:
         raise unauthorized()
 
@@ -127,14 +119,8 @@ def current_user(
     if data["sub"] != "admin":
         raise unauthorized()
 
-    # JWT 폐기 여부 확인
-    with closing(sqlite3.connect(DB_NAME)) as conn:
-        revoked = conn.execute(
-            "SELECT 1 FROM revoked_token WHERE jti = ?",
-            (data["jti"],)
-        ).fetchone()
-
-    if revoked:
+    # Repository를 이용하여 JWT 폐기 여부 확인
+    if repo.is_revoked(db, data["jti"]):
         raise unauthorized()
 
     # 데이터 변경 요청에 Origin 및 CSRF 검증 적용
@@ -143,7 +129,6 @@ def current_user(
 
         csrf = request.headers.get("X-CSRF-Token", "")
 
-        # compare_digest(): 비교 시간 차이를 이용한 공격 완화
         if not compare_digest(csrf.encode(), data["csrf"].encode()):
             raise HTTPException(
                 status_code=403,
@@ -156,7 +141,6 @@ def current_user(
 # 6. 현재 인증 상태 조회
 @router.get("/auth/me")
 def me(user: dict = Depends(current_user)):
-    # 새로고침 또는 화면 이동 시 인증 상태 복원에 사용할 정보 반환
     return {
         "username": user["sub"],
         "csrf_token": user["csrf"]
@@ -165,23 +149,20 @@ def me(user: dict = Depends(current_user)):
 
 # 7. 로그아웃 및 JWT 폐기
 @router.post("/logout")
-def logout(response: Response, user: dict = Depends(current_user)):
+def logout(
+    response: Response,
+    user: dict = Depends(current_user),
+    db=DB
+):
     now = int(datetime.now(timezone.utc).timestamp())
 
-    with closing(sqlite3.connect(DB_NAME)) as conn:
-        # 만료된 JWT 폐기 정보 삭제
-        conn.execute(
-            "DELETE FROM revoked_token WHERE expires_at <= ?",
-            (now,)
-        )
+    # 만료된 JWT 폐기 정보 삭제
+    repo.delete_expired_tokens(db, now)
 
-        # 현재 JWT의 고유 식별자 저장(동일한 Key가 존재하면 INSERT 생략)
-        conn.execute(
-            "INSERT OR IGNORE INTO revoked_token (jti, expires_at) VALUES (?, ?)",
-            (user["jti"], user["exp"])
-        )
+    # 현재 JWT의 폐기 정보 등록
+    repo.revoke_token(db, user["jti"], user["exp"])
 
-        conn.commit()
+    # Transaction은 get_db()에서 처리
 
     # JWT Cookie 삭제
     response.delete_cookie(
