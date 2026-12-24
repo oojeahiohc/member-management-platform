@@ -17,7 +17,7 @@ router = APIRouter()
 
 secret = os.environ["JWT_SECRET"]       # JWT 서명 및 검증에 사용할 비밀 키
 admin_hash = os.environ["ADMIN_HASH"]   # 관리자 비밀번호 해시
-app_origin = os.environ["APP_ORIGIN"]   # 허용된 요청 출처
+app_origins = os.environ["APP_ORIGIN"].split(",")   # 허용된 요청 출처
 
 passwords = PasswordHash.recommended()
 
@@ -55,8 +55,7 @@ def unauthorized():
 
 
 def check_origin(request: Request):
-    # 요청의 Origin이 설정한 Frontend Origin과 일치하는지 확인
-    if request.headers.get("origin") != app_origin:
+    if request.headers.get("origin") not in app_origins:
         raise HTTPException(
             status_code=403,
             detail="허용되지 않은 요청 출처입니다."
