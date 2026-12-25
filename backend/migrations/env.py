@@ -1,6 +1,7 @@
 from alembic import context
 
 from app.database import Base, engine
+from app.models.account import Account, Organization
 from app.models.member_entity import Member
 from app.models.revoked_token_entity import RevokedToken
 
