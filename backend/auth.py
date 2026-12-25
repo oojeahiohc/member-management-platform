@@ -1,4 +1,6 @@
 import os
+import hmac
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from secrets import compare_digest, token_urlsafe
 
@@ -6,18 +8,18 @@ import jwt
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from pwdlib import PasswordHash
+from sqlalchemy import select
 
 from app.database import get_db
+from app.models.account import Account, Organization
 from app.repositories import revoked_token_repository as repo
 
+
 # 1. 인증 환경 설정
-# database.py에서 backend/.env 환경 변수를 불러옴
 router = APIRouter()
 
 secret = os.environ["JWT_SECRET"]
-admin_hash = os.environ["ADMIN_HASH"]
 
-# 쉼표로 구분한 허용 Origin 관리
 app_origins = {
     origin.strip()
     for origin in os.environ["APP_ORIGIN"].split(",")
@@ -29,7 +31,6 @@ passwords = PasswordHash.recommended()
 COOKIE_NAME = "__Host-access_token"
 TOKEN_MINUTES = 15
 
-# Database 연결 의존성 설정
 DB = Depends(get_db, scope="function")
 
 
@@ -39,7 +40,19 @@ class LoginRequest(BaseModel):
     password: str
 
 
-# 3. 인증 실패 및 Origin 검증
+# 3. 인증된 계정 및 JWT 정보
+@dataclass(frozen=True)
+class AuthContext:
+    account_id: int
+    username: str
+    org_id: int
+    role: str
+    jti: str
+    csrf: str
+    exp: int
+
+
+# 4. 인증 실패 및 Origin 검증
 def unauthorized():
     return HTTPException(
         status_code=401,
@@ -55,23 +68,56 @@ def check_origin(request: Request):
         )
 
 
-# 4. 로그인 및 JWT 발급
+# 5. 비밀번호 변경 여부 검증용 값 생성
+def token_version(password_hash):
+    return hmac.digest(
+        secret.encode(),
+        password_hash.encode(),
+        "sha256"
+    ).hex()
+
+
+# 6. 인증 상태 응답 생성
+def user_response(user, csrf, db):
+    org = db.get(Organization, user.org_id)
+
+    return {
+        "username": user.username,
+        "org_id": user.org_id,
+        "organization": org.name,
+        "role": user.role,
+        "csrf_token": csrf
+    }
+
+
+# 7. Database 기반 로그인 및 JWT 발급
 @router.post("/login", dependencies=[Depends(check_origin)])
-def login(form: LoginRequest, response: Response):
-    # 관리자 아이디 및 비밀번호 검증
-    if not passwords.verify(form.password, admin_hash) or form.username != "admin":
+def login(form: LoginRequest, response: Response, db=DB):
+    name = form.username.strip().lower()
+
+    # 로그인 계정 조회
+    user = db.scalar(
+        select(Account).where(Account.username == name)
+    )
+
+    # 계정 존재 여부, 활성화 상태 및 비밀번호 검증
+    if (
+        not user
+        or not user.active
+        or not passwords.verify(form.password, user.password_hash)
+    ):
         raise unauthorized()
 
     csrf = token_urlsafe(32)
     expires = datetime.now(timezone.utc) + timedelta(minutes=TOKEN_MINUTES)
 
-    # JWT 생성 및 서명
     token = jwt.encode(
         {
-            "sub": "admin",
+            "sub": str(user.id),
             "exp": expires,
             "jti": token_urlsafe(32),
-            "csrf": csrf
+            "csrf": csrf,
+            "ver": token_version(user.password_hash)
         },
         secret,
         algorithm="HS256"
@@ -88,14 +134,10 @@ def login(form: LoginRequest, response: Response):
         samesite="strict"
     )
 
-    # 사용자 아이디 및 CSRF Token 반환
-    return {
-        "username": "admin",
-        "csrf_token": csrf
-    }
+    return user_response(user, csrf, db)
 
 
-# 5. JWT 및 CSRF 검증
+# 8. JWT 및 CSRF 검증
 def current_user(
     request: Request,
     token: str | None = Cookie(default=None, alias=COOKIE_NAME),
@@ -105,25 +147,43 @@ def current_user(
         raise unauthorized()
 
     try:
-        # JWT 서명 및 만료 시간 검증
         data = jwt.decode(
             token,
             secret,
             algorithms=["HS256"],
-            options={"require": ["sub", "exp", "jti", "csrf"]}
+            options={"require": ["sub", "exp", "jti", "csrf", "ver"]}
         )
-    except jwt.InvalidTokenError:
+
+        account_id = int(data["sub"])
+        expires_at = int(data["exp"])
+
+        if not all(
+            isinstance(data[key], str)
+            for key in ("jti", "csrf", "ver")
+        ):
+            raise ValueError()
+
+    except (jwt.InvalidTokenError, ValueError, TypeError):
         raise unauthorized()
 
-    # 관리자 계정 확인
-    if data["sub"] != "admin":
-        raise unauthorized()
-
-    # Repository를 이용하여 JWT 폐기 여부 확인
+    # JWT 폐기 여부 확인
     if repo.is_revoked(db, data["jti"]):
         raise unauthorized()
 
-    # 데이터 변경 요청에 Origin 및 CSRF 검증 적용
+    # 현재 계정의 활성화 상태 확인
+    user = db.get(Account, account_id)
+
+    if not user or not user.active:
+        raise unauthorized()
+
+    # 비밀번호 변경 시 이전 JWT 무효화
+    if not compare_digest(
+        data["ver"].encode(),
+        token_version(user.password_hash).encode()
+    ):
+        raise unauthorized()
+
+    # 데이터 변경 요청의 Origin 및 CSRF 검증
     if request.method not in ("GET", "HEAD", "OPTIONS"):
         check_origin(request)
 
@@ -135,36 +195,47 @@ def current_user(
                 detail="CSRF 검증에 실패했습니다."
             )
 
-    return data
+    # 로그인 계정의 현재 조직 및 권한 반환
+    return AuthContext(
+        account_id=user.id,
+        username=user.username,
+        org_id=user.org_id,
+        role=user.role,
+        jti=data["jti"],
+        csrf=data["csrf"],
+        exp=expires_at
+    )
 
 
-# 6. 현재 인증 상태 조회
+# 9. owner 권한 검증
+def owner(user: AuthContext = Depends(current_user)):
+    if user.role != "owner":
+        raise HTTPException(
+            status_code=403,
+            detail="관리자 권한이 필요합니다."
+        )
+
+    return user
+
+
+# 10. 현재 인증 상태 조회
 @router.get("/auth/me")
-def me(user: dict = Depends(current_user)):
-    return {
-        "username": user["sub"],
-        "csrf_token": user["csrf"]
-    }
+def me(user: AuthContext = Depends(current_user), db=DB):
+    return user_response(user, user.csrf, db)
 
 
-# 7. 로그아웃 및 JWT 폐기
+# 11. 로그아웃 및 JWT 폐기
 @router.post("/logout")
 def logout(
     response: Response,
-    user: dict = Depends(current_user),
+    user: AuthContext = Depends(current_user),
     db=DB
 ):
     now = int(datetime.now(timezone.utc).timestamp())
 
-    # 만료된 JWT 폐기 정보 삭제
     repo.delete_expired_tokens(db, now)
+    repo.revoke_token(db, user.jti, user.exp)
 
-    # 현재 JWT의 폐기 정보 등록
-    repo.revoke_token(db, user["jti"], user["exp"])
-
-    # Transaction은 get_db()에서 처리
-
-    # JWT Cookie 삭제
     response.delete_cookie(
         key=COOKIE_NAME,
         path="/",
