@@ -1,55 +1,63 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { deleteMember, getMembers } from '../api/memberApi'
 
-// Setup Store 방식으로 회원 Store 정의
+import { getMembers, updateMemberStatus } from '../api/memberApi'
+
+
 export const useMemberStore = defineStore('member', () => {
 
-    // 1. State: 공유 상태 선언
-    const members = ref([])         // 전체 회원 목록
-    const loading = ref(false)      // 목록 조회 진행 여부
-    const errorMessage = ref('')    // 목록 조회 오류
+    // 1. 회원 목록 및 조회 상태
+    const members = ref([])
+    const activeFilter = ref(true)
 
-    // 2. Getter: 전체 회원 수 계산
+    const loading = ref(false)
+    const errorMessage = ref('')
+
+
+    // 2. 현재 조회 조건의 회원 수
     const memberCount = computed(() => {
         return members.value.length
     })
 
-    // 3. Action: 회원 목록 조회
-    async function loadMembers() {
+    // 3. 활성화 상태별 회원 목록 조회
+    async function loadMembers(active = activeFilter.value) {
+        activeFilter.value = active
+
         loading.value = true
         errorMessage.value = ''
 
-        try {
-            // 회원 목록 조회 API 호출
-            const response = await getMembers()
+        // 이전 조회 조건의 회원 목록 초기화
+        members.value = []
 
-            // 응답 데이터를 Store의 공유 상태에 저장
+        try {
+            const response = await getMembers(activeFilter.value)
+
             members.value = response.data
         } catch (error) {
-            // 목록 조회 오류는 Store에서 처리
             console.error(error)
+
             errorMessage.value = '회원 목록을 불러오지 못했습니다.'
         } finally {
             loading.value = false
         }
     }
 
-    // 4. Action: 회원 삭제
-    async function removeMember(id) {
-        // 회원 삭제 후 Server의 최신 목록 조회
-        // 삭제 요청 실패 시 호출한 View에서 오류 처리
-        await deleteMember(id)
+    // 4. 회원 활성화 상태 변경
+    async function changeMemberStatus(id, active) {
+        // 실제 삭제 없이 active 값 변경
+        await updateMemberStatus(id, active)
+
+        // 현재 조회 조건에 맞는 최신 목록 조회
         await loadMembers()
     }
 
-    // 5. 외부에서 사용할 State, Getter, Action 반환
     return {
         members,
+        activeFilter,
         memberCount,
         loading,
         errorMessage,
         loadMembers,
-        removeMember
+        changeMemberStatus
     }
 })
