@@ -1,7 +1,10 @@
+import argparse
+
 from sqlalchemy import select
 
 from app.database import engine, SessionLocal
-from app.models.account import Account
+from app.models.account import Organization
+from app.models.field import Field
 from app.models.member_entity import Member
 
 
@@ -13,27 +16,45 @@ if (
     raise SystemExit("개발용 PostgreSQL Database에 연결하세요.")
 
 
+# 2. 대상 조직 ID 입력
+parser = argparse.ArgumentParser()
+
+parser.add_argument("--org-id", type=int, required=True)
+
+args = parser.parse_args()
+
+
 with SessionLocal.begin() as db:
-    # 2. 기본 조직 ID 조회
-    org_id = db.scalar(
-        select(Account.org_id).where(Account.username == "admin")
+    # 3. 사용 가능한 조직인지 확인
+    org = db.get(Organization, args.org_id)
+
+    if org is None or org.archived:
+        raise SystemExit("사용 가능한 조직을 확인하세요.")
+
+    # 4. 필수 사용자 정의 항목 확인
+    required_field = db.scalar(
+        select(Field.id)
+        .where(
+            Field.org_id == org.id,
+            Field.required.is_(True),
+            Field.archived.is_(False)
+        )
+        .limit(1)
     )
 
-    if org_id is None:
-        raise RuntimeError("기존 admin 계정을 확인하세요.")
+    if required_field is not None:
+        raise SystemExit("회원 등록 API를 사용하세요.")
 
-    # 3. 기본 조직에 회원이 없는 경우에만 초기 데이터 등록
+    # 5. 회원이 없는 조직에만 초기 데이터 등록
     if db.scalar(
         select(Member.member_id)
-        .where(Member.org_id == org_id)
+        .where(Member.org_id == org.id)
         .limit(1)
     ) is None:
-        db.add(
-            Member(
-                org_id=org_id,
-                name="홍길동",
-                age=28,
-                gender="남성",
-                region="대구"
-            )
-        )
+        db.add(Member(
+            org_id=org.id,
+            name="홍길동",
+            age=28,
+            gender="남성",
+            region="대구"
+        ))
