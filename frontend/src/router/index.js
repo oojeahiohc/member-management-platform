@@ -1,20 +1,17 @@
 import { createRouter, createWebHistory } from 'vue-router'
-
 import { useAuthStore } from '../stores/authStore'
 import { useWorkspace } from '../stores/workspace'
 import { getCurrentUser } from '../api/authApi'
-
 import LoginView from '../views/LoginView.vue'
 import SpacesView from '../views/SpacesView.vue'
 import StaffView from '../views/StaffView.vue'
-
 import MemberListView from '../views/MemberListView.vue'
 import MemberCreateView from '../views/MemberCreateView.vue'
 import MemberDetailView from '../views/MemberDetailView.vue'
 import MemberEditView from '../views/MemberEditView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
-
 import FieldsView from '../views/FieldsView.vue'
+import DashboardView from '../views/DashboardView.vue'
 
 // 1. Router 설정
 const router = createRouter({
@@ -57,7 +54,7 @@ const router = createRouter({
             path: '/members/:id/edit',
             component: MemberEditView,
             meta: { requiresOrganization: true, owner: true }
-        }, 
+        },
         {
             path: '/fields',
             component: FieldsView,
@@ -69,10 +66,16 @@ const router = createRouter({
         {
             path: '/:pathMatch(.*)*',
             component: NotFoundView
-        }
+        }, {
+            path: '/dashboard',
+            component: DashboardView, 
+            meta: { 
+                requiresOrganization: true 
+            }
+        },
+
     ]
 })
-
 
 // 2. Navigation Guard
 router.beforeEach(async to => {

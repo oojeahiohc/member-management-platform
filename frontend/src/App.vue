@@ -61,22 +61,11 @@ async function logout() {
           · {{ auth.username }}
           · {{ workspace.profile.role }}
         </p>
-
-        <RouterLink v-if="workspace.owner" to="/fields">
-          항목 설정
-        </RouterLink>
-
-        <RouterLink to="/members">
-          회원 목록
-        </RouterLink>
-
-        <RouterLink v-if="workspace.owner" to="/members/new">
-          회원 등록
-        </RouterLink>
-
-        <RouterLink v-if="workspace.owner" to="/staff">
-          조직 관리
-        </RouterLink>
+        <RouterLink v-if="workspace.owner" to="/fields">항목 설정</RouterLink>
+        <RouterLink to="/members">회원 목록</RouterLink>
+        <RouterLink to="/dashboard">통계</RouterLink>
+        <RouterLink v-if="workspace.owner" to="/members/new">회원 등록</RouterLink>
+        <RouterLink v-if="workspace.owner" to="/staff">조직 관리</RouterLink>
       </template>
       <button type="button" :disabled="loggingOut" @click="logout">
         로그아웃
