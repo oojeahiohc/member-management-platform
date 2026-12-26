@@ -3,11 +3,14 @@ from sqlalchemy import select
 from app.models.member_entity import Member
 
 
-# 1. 소속 조직의 전체 회원 조회
-def find_all(db, org_id):
+# 1. 조직 및 활성화 상태별 회원 조회
+def find_all(db, org_id, active=True):
     query = (
         select(Member)
-        .where(Member.org_id == org_id)
+        .where(
+            Member.org_id == org_id,
+            Member.active == active
+        )
         .order_by(Member.member_id)
     )
 
@@ -24,7 +27,7 @@ def find_by_id(db, org_id, member_id):
     )
 
 
-# 3. 현재 조직에 회원 등록
+# 3. 회원 등록
 def create(db, org_id, member):
     row = Member(org_id=org_id, **member.model_dump())
 
@@ -34,7 +37,7 @@ def create(db, org_id, member):
     return row
 
 
-# 4. 현재 조직의 회원만 수정
+# 4. 회원 수정
 def update(db, org_id, member_id, member):
     row = find_by_id(db, org_id, member_id)
 
@@ -47,13 +50,14 @@ def update(db, org_id, member_id, member):
     return True
 
 
-# 5. 현재 조직의 회원만 삭제
-def delete(db, org_id, member_id):
+# 5. 회원 활성화 상태 변경
+def set_active(db, org_id, member_id, active):
     row = find_by_id(db, org_id, member_id)
 
     if row is None:
         return False
 
-    db.delete(row)
+    # 회원 데이터는 유지하고 활성화 상태만 변경
+    row.active = active
 
     return True

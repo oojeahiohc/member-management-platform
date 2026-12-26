@@ -12,10 +12,10 @@ const store = useMemberStore()
 const { members, memberCount, loading, errorMessage } = storeToRefs(store)
 
 const keyword = ref('')             // 검색어
-const deleteErrorMessage = ref('')  // 삭제 오류
+const deleteErrorMessage = ref('')  // 비활성화 오류
 
-const deleteTarget = ref(null)  // 삭제 대상 회원 객체
-const deleting = ref(false)     // 삭제 요청 진행 여부
+const deleteTarget = ref(null)  // 비활성화 대상 회원 객체
+const deleting = ref(false)     // 비활성화 요청 진행 여부
 
 // 2. 회원 검색
 const filteredMembers = computed(() => {
@@ -28,28 +28,28 @@ const filteredMembers = computed(() => {
     return members.value.filter(member => member.name.includes(value))
 })
 
-// 3. 회원 삭제
+// 3. 회원 비활성화
 async function removeMember() {
-    // 삭제 대상이 없거나 삭제 요청이 진행 중이면 함수 종료
+    // 비활성화 대상이 없거나 비활성화 요청이 진행 중이면 함수 종료
     if (!deleteTarget.value || deleting.value) {
         return
     }
 
-    // 삭제 대상을 초기화하기 전에 회원 번호를 별도로 저장
+    // 비활성화 대상을 초기화하기 전에 회원 번호를 별도로 저장
     const id = deleteTarget.value.member_id
 
     deleteTarget.value = null     // Modal 닫기
-    deleteErrorMessage.value = '' // 기존 삭제 오류 초기화
-    deleting.value = true         // 삭제 요청 시작
+    deleteErrorMessage.value = '' // 기존 비활성화 오류 초기화
+    deleting.value = true         // 비활성화 요청 시작
 
     try {
-        // Store에서 회원 삭제 및 최신 목록 조회
+        // Store에서 회원 비활성화 및 최신 목록 조회
         await store.removeMember(id)
     } catch (error) {
         console.error(error)
-        deleteErrorMessage.value = '회원을 삭제하지 못했습니다.'
+        deleteErrorMessage.value = '회원을 비활성화하지 못했습니다.'
     } finally {
-        // 요청 성공 여부와 관계없이 삭제 상태 초기화
+        // 요청 성공 여부와 관계없이 비활성화 상태 초기화
         deleting.value = false
     }
 }
@@ -70,7 +70,7 @@ onMounted(store.loadMembers)
             <label for="member-search">이름 검색</label>
             <input id="member-search" v-model="keyword" type="search">
         </p>
-        <!-- 삭제 실패 시 기존 회원 목록 유지 및 오류 출력 -->
+        <!-- 비활성화 실패 시 기존 회원 목록 유지 및 오류 출력 -->
         <p v-if="deleteErrorMessage" role="alert">{{ deleteErrorMessage }}</p>
         <!-- 조회 상태와 검색 결과에 따른 조건부 렌더링 -->
         <p v-if="loading">회원 목록을 불러오는 중입니다.</p>
@@ -100,10 +100,10 @@ onMounted(store.loadMembers)
                     <td>{{ member.region }}</td>
                     <td>
                         <RouterLink :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
-                        <!-- 삭제 대상 저장 및 Modal 표시 -->
-                        <!-- 삭제 요청 중에는 Button 비활성화 -->
+                        <!-- 비활성화 대상 저장 및 Modal 표시 -->
+                        <!-- 비활성화 요청 중에는 Button 비활성화 -->
                         <button type="button" :disabled="deleting" @click="deleteTarget = member">
-                            삭제
+                            비활성화
                         </button>
                     </td>
                 </tr>
@@ -114,9 +114,9 @@ onMounted(store.loadMembers)
             <p v-if="!loading && !errorMessage">전체 회원 {{ memberCount }}명</p>
         </template>
     </BasePanel>
-    <!-- 6. 삭제 확인 Modal 연결 -->
-    <!-- 삭제 대상이 있으면 Modal 표시, null이면 Unmount -->
-    <!-- 취소 시 선택 해제, 확인 시에만 삭제 API 호출 -->
+    <!-- 6. 비활성화 확인 Modal 연결 -->
+    <!-- 비활성화 대상이 있으면 Modal 표시, null이면 Unmount -->
+    <!-- 취소 시 선택 해제, 확인 시에만 비활성화 API 호출 -->
     <ConfirmModal
         v-if="deleteTarget"
         :member-name="deleteTarget.name"

@@ -17,9 +17,9 @@ def validate(member):
         raise InvalidName()
 
 
-# 2. 전체 회원 조회
-def get_members(db, org_id):
-    return repo.find_all(db, org_id)
+# 2. 회원 목록 조회
+def get_members(db, org_id, active=True):
+    return repo.find_all(db, org_id, active)
 
 
 # 3. 회원 상세 조회
@@ -49,9 +49,14 @@ def update_member(db, org_id, member_id, member):
     return {"message": "수정되었습니다."}
 
 
-# 6. 회원 삭제
-def delete_member(db, org_id, member_id):
-    if not repo.delete(db, org_id, member_id):
+# 6. 회원 활성화 상태 변경
+def set_member_active(db, org_id, member_id, active):
+    if not repo.set_active(db, org_id, member_id, active):
         raise MemberNotFound()
 
-    return {"message": "삭제되었습니다."}
+    message = "활성화되었습니다." if active else "비활성화되었습니다."
+
+    return {
+        "message": message,
+        "active": active
+    }
