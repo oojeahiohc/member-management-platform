@@ -3,10 +3,13 @@ from fastapi.responses import JSONResponse
 
 from auth import router as auth_router
 from app.routers.member_router import router as member_router
+from app.routers.fields import router as field_router
 from app.services.member_service import InvalidName, MemberNotFound
+
 
 # 1. FastAPI Application 생성
 app = FastAPI()
+
 
 # 2. Response 저장 제한 Middleware
 @app.middleware("http")
@@ -17,9 +20,12 @@ async def prevent_cache(request: Request, call_next):
 
     return response
 
-# 3. 인증 및 회원 Router 등록
+
+# 3. Router 등록
 app.include_router(auth_router)
 app.include_router(member_router)
+app.include_router(field_router)
+
 
 # 4. 회원이 존재하지 않는 경우
 @app.exception_handler(MemberNotFound)
@@ -28,6 +34,7 @@ async def missing(request, exc):
         status_code=404,
         content={"detail": "회원을 찾을 수 없습니다."}
     )
+
 
 # 5. 유효하지 않은 회원 이름
 @app.exception_handler(InvalidName)

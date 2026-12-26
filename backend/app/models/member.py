@@ -1,22 +1,41 @@
-from pydantic import BaseModel, ConfigDict
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 
-# 1. 회원 등록 및 수정 요청
+# 1. 회원 등록 Request Model
 class MemberRequest(BaseModel):
+    # 정의하지 않은 입력 항목 차단
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(max_length=100)
+    age: int = Field(ge=0, le=150)
+    gender: Literal["남성", "여성"]
+    region: Literal["서울", "대구", "대전"]
+
+    # 회원별 사용자 정의 항목 입력값
+    extra: dict[str, object] = Field(default_factory=dict)
+
+
+# 2. 회원 수정 Request Model
+# 기존 Form에서 extra를 누락하여 입력값이 사라지는 문제 방지
+class MemberUpdateRequest(MemberRequest):
+    extra: dict[str, object]
+
+
+# 3. 회원 Response Model
+class MemberResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    member_id: int
     name: str
     age: int
     gender: str
     region: str
-
-
-# 2. 회원 응답
-class MemberResponse(MemberRequest):
-    model_config = ConfigDict(from_attributes=True)
-
-    member_id: int
+    extra: dict[str, object]
     active: bool
 
 
-# 3. 회원 활성화 상태 변경 요청
+# 4. 회원 활성화 상태 변경 Request Model
 class MemberStatusRequest(BaseModel):
     active: bool

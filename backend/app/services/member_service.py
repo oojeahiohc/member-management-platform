@@ -1,4 +1,6 @@
+from app.models.member import MemberResponse
 from app.repositories import member_repository as repo
+from app.services.fields import clean_values, definitions
 
 
 class MemberNotFound(Exception):
@@ -9,54 +11,95 @@ class InvalidName(Exception):
     pass
 
 
-# 1. 회원 이름 유효성 검사
-def validate(member):
+# 1. 회원 입력값 검증
+def validate(member, fields):
     member.name = member.name.strip()
 
     if not member.name:
         raise InvalidName()
 
-
-# 2. 회원 목록 조회
-def get_members(db, org_id, active=True):
-    return repo.find_all(db, org_id, active)
+    member.extra = clean_values(fields, member.extra)
 
 
-# 3. 회원 상세 조회
-def get_member(db, org_id, member_id):
-    member = repo.find_by_id(db, org_id, member_id)
+# 2. 회원 Response 생성
+def present(row, field_ids):
+    data = MemberResponse.model_validate(row)
 
-    if member is None:
+    # 보관된 항목의 입력값을 API 응답에서 제외
+    data.extra = {
+        key: value
+        for key, value in row.extra.items()
+        if key in field_ids
+    }
+
+    return data
+
+
+# 3. 회원 존재 여부 확인
+def require_member(db, org_id, member_id):
+    row = repo.find_by_id(db, org_id, member_id)
+
+    if row is None:
         raise MemberNotFound()
 
-    return member
+    return row
 
 
-# 4. 회원 등록
+# 4. 회원 목록 조회
+def get_members(db, org_id, active=True):
+    # 사용 중인 항목 ID를 한 번 조회하여 모든 회원에게 적용
+    field_ids = {
+        str(field.id)
+        for field in definitions(db, org_id)
+    }
+
+    return [
+        present(row, field_ids)
+        for row in repo.find_all(db, org_id, active)
+    ]
+
+
+# 5. 회원 상세 조회
+def get_member(db, org_id, member_id):
+    row = require_member(db, org_id, member_id)
+
+    field_ids = {
+        str(field.id)
+        for field in definitions(db, org_id)
+    }
+
+    return present(row, field_ids)
+
+
+# 6. 회원 등록
 def create_member(db, org_id, member):
-    validate(member)
+    validate(member, definitions(db, org_id))
 
     return repo.create(db, org_id, member)
 
 
-# 5. 회원 수정
+# 7. 회원 수정
 def update_member(db, org_id, member_id, member):
-    validate(member)
+    row = require_member(db, org_id, member_id)
+    fields = definitions(db, org_id)
 
-    if not repo.update(db, org_id, member_id, member):
-        raise MemberNotFound()
+    validate(member, fields)
+
+    repo.update(
+        row,
+        member,
+        {str(field.id) for field in fields}
+    )
 
     return {"message": "수정되었습니다."}
 
 
-# 6. 회원 활성화 상태 변경
+# 8. 회원 활성화 및 비활성화
 def set_member_active(db, org_id, member_id, active):
     if not repo.set_active(db, org_id, member_id, active):
         raise MemberNotFound()
 
-    message = "활성화되었습니다." if active else "비활성화되었습니다."
-
     return {
-        "message": message,
+        "message": "활성화되었습니다." if active else "비활성화되었습니다.",
         "active": active
     }

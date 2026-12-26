@@ -3,33 +3,30 @@ from sqlalchemy import select
 from app.models.member_entity import Member
 
 
-# 1. 조직 및 활성화 상태별 회원 조회
+# 1. 조직별 회원 목록 조회
 def find_all(db, org_id, active=True):
-    query = (
-        select(Member)
-        .where(
-            Member.org_id == org_id,
-            Member.active == active
-        )
-        .order_by(Member.member_id)
-    )
+    query = select(Member).where(
+        Member.org_id == org_id,
+        Member.active == active
+    ).order_by(Member.member_id)
 
     return db.scalars(query).all()
 
 
-# 2. 소속 조직의 특정 회원 조회
+# 2. 조직별 회원 상세 조회
 def find_by_id(db, org_id, member_id):
-    return db.scalar(
-        select(Member).where(
-            Member.org_id == org_id,
-            Member.member_id == member_id
-        )
-    )
+    return db.scalar(select(Member).where(
+        Member.org_id == org_id,
+        Member.member_id == member_id
+    ))
 
 
 # 3. 회원 등록
 def create(db, org_id, member):
-    row = Member(org_id=org_id, **member.model_dump())
+    row = Member(
+        org_id=org_id,
+        **member.model_dump()
+    )
 
     db.add(row)
     db.flush()
@@ -37,17 +34,21 @@ def create(db, org_id, member):
     return row
 
 
-# 4. 회원 수정
-def update(db, org_id, member_id, member):
-    row = find_by_id(db, org_id, member_id)
-
-    if row is None:
-        return False
-
-    for key, value in member.model_dump().items():
+# 4. 회원 정보 수정
+def update(row, member, field_ids):
+    # 공통 입력 항목 수정
+    for key, value in member.model_dump(exclude={"extra"}).items():
         setattr(row, key, value)
 
-    return True
+    # 보관된 사용자 정의 항목의 기존 입력값 유지
+    archived_values = {
+        key: value
+        for key, value in row.extra.items()
+        if key not in field_ids
+    }
+
+    # 새로운 Dictionary를 할당하여 SQLAlchemy의 변경 감지 유도
+    row.extra = {**archived_values, **member.extra}
 
 
 # 5. 회원 활성화 상태 변경
@@ -57,7 +58,6 @@ def set_active(db, org_id, member_id, active):
     if row is None:
         return False
 
-    # 회원 데이터는 유지하고 활성화 상태만 변경
     row.active = active
 
     return True
