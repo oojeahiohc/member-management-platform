@@ -62,6 +62,10 @@ async function logout() {
           · {{ workspace.profile.role }}
         </p>
 
+        <RouterLink v-if="workspace.owner" to="/fields">
+          항목 설정
+        </RouterLink>
+
         <RouterLink to="/members">
           회원 목록
         </RouterLink>

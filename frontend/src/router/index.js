@@ -14,6 +14,7 @@ import MemberDetailView from '../views/MemberDetailView.vue'
 import MemberEditView from '../views/MemberEditView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
 
+import FieldsView from '../views/FieldsView.vue'
 
 // 1. Router 설정
 const router = createRouter({
@@ -56,6 +57,14 @@ const router = createRouter({
             path: '/members/:id/edit',
             component: MemberEditView,
             meta: { requiresOrganization: true, owner: true }
+        }, 
+        {
+            path: '/fields',
+            component: FieldsView,
+            meta: {
+                requiresOrganization: true,
+                owner: true
+            }
         },
         {
             path: '/:pathMatch(.*)*',

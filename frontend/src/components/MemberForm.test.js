@@ -3,37 +3,32 @@ import { mount } from '@vue/test-utils'
 
 import MemberForm from './MemberForm.vue'
 
+
 describe('MemberForm', () => {
 
-    // 1. 회원 등록 테스트
+    // 1. 사용자 정의 항목이 없는 회원 등록 테스트
     it('입력한 회원 정보를 submit한다', async () => {
         const wrapper = mount(MemberForm)
 
-        // 회원 정보 입력
         await wrapper.get('#member-name').setValue('홍길동')
         await wrapper.get('#member-age').setValue('28')
         await wrapper.get('#member-gender').setValue('남성')
         await wrapper.get('#member-region').setValue('대구')
 
-        // Form의 DOM Submit Event 발생
         await wrapper.get('form').trigger('submit')
 
-        // Component의 submit Event 발생 여부 확인
-        expect(wrapper.emitted('submit')).toBeTruthy()
-
-        // 부모 Component에 전달한 회원 정보 확인
-        // v-model.number에 의해 나이는 숫자로 전달됨
         expect(wrapper.emitted('submit')[0][0]).toEqual({
             name: '홍길동',
             age: 28,
             gender: '남성',
-            region: '대구'
+            region: '대구',
+            extra: {}
         })
     })
 
-    // 2. 회원 수정 테스트
+    // 2. 기존 회원 정보 표시 테스트
     it('수정 회원 정보를 표시한다', () => {
-        // 기존 회원 정보를 Props로 전달
+
         const wrapper = mount(MemberForm, {
             props: {
                 member: {
@@ -46,7 +41,83 @@ describe('MemberForm', () => {
             }
         })
 
-        // 기존 회원 이름이 입력창에 표시되는지 확인
-        expect(wrapper.get('#member-name').element.value).toBe('김철수')
+        expect(
+            wrapper.get('#member-name').element.value
+        ).toBe('김철수')
+    })
+
+    // 3. 사용자 정의 항목 및 숫자 0 저장 테스트
+    it('사용자 정의 항목과 숫자 0을 submit한다', async () => {
+        const wrapper = mount(MemberForm, {
+            props: {
+                fields: [
+                    {
+                        id: 7,
+                        label: 'PPD',
+                        kind: 'decimal',
+                        required: true
+                    },
+                    {
+                        id: 8,
+                        label: 'MPR',
+                        kind: 'decimal',
+                        required: false,
+                        visible: false
+                    }
+                ]
+            }
+        })
+
+        await wrapper.get('#member-name').setValue('홍길동')
+        await wrapper.get('#member-age').setValue('28')
+
+        await wrapper.get('#extra-7').setValue('24.56')
+        await wrapper.get('#extra-8').setValue('0')
+
+        await wrapper.get('form').trigger('submit')
+
+        expect(wrapper.emitted('submit')[0][0].extra).toEqual({
+            '7': 24.56,
+            '8': 0
+        })
+    })
+
+    // 4. 기존 회원 원본 데이터 보존 테스트
+    it('사용자 정의 항목을 수정해도 원본을 변경하지 않는다', async () => {
+        const member = {
+            name: '홍길동',
+            age: 28,
+            gender: '남성',
+            region: '대구',
+            extra: {
+                '7': 24.56,
+                '8': 2.35
+            }
+        }
+
+        const wrapper = mount(MemberForm, {
+            props: {
+                member,
+                fields: [
+                    {
+                        id: 7,
+                        label: 'PPD',
+                        kind: 'decimal'
+                    }
+                ]
+            }
+        })
+
+        await wrapper.get('#extra-7').setValue('30.5')
+
+        await wrapper.get('form').trigger('submit')
+
+        // 원본 입력값 유지
+        expect(member.extra['7']).toBe(24.56)
+
+        // 현재 사용하는 항목과 수정된 입력값만 전달
+        expect(wrapper.emitted('submit')[0][0].extra).toEqual({
+            '7': 30.5
+        })
     })
 })
