@@ -41,7 +41,10 @@ async function saveMember(form) {
     errorMessage.value = ''
     try {
         // 회원 번호와 변경된 Form 입력값을 API에 전달
-        await updateMember(route.params.id, form)
+        await updateMember(route.params.id, {
+            ...form,
+            extra: member.value.extra ?? {}
+        })
         // 수정 성공 후 회원 상세 화면 이동
         router.push('/members/' + route.params.id)
     } catch (error) {
@@ -62,12 +65,7 @@ onMounted(loadMember)
 
         <p v-if="loading">회원 정보를 불러오는 중입니다.</p>
         <!-- 조회한 회원 정보를 Props로 전달하고 submit 이벤트 연결 -->
-        <MemberForm
-            v-else-if="member"
-            :member="member"
-            submit-text="수정"
-            @submit="saveMember"
-        />
+        <MemberForm v-else-if="member" :member="member" submit-text="수정" @submit="saveMember" />
         <!-- 수정 실패 시 기존 Form과 입력값 유지 -->
         <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
         <p v-if="saving">저장 중입니다.</p>

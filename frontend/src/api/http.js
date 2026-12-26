@@ -1,28 +1,46 @@
 import axios from 'axios'
 import { useAuthStore } from '../stores/authStore'
 
+
 // 1. 공통 Axios 인스턴스 생성
 const http = axios.create({
     baseURL: import.meta.env.VITE_API_BASE_URL
 })
 
-// 2. Request Interceptor: CSRF Token 첨부
+
+// 2. Request Interceptor
 http.interceptors.request.use(config => {
     const auth = useAuthStore()
 
-    // 요청 시점의 인증 상태를 구분하는 Axios 내부 값(HTTP Header로 전송되지 않음)
+    // 요청 당시의 인증 상태 저장
     config.authMarker = auth.csrfToken
 
-    // JWT Cookie는 Browser가 자동 첨부하고 CSRF Token은 데이터 변경 요청에만 직접 첨부
-    if (['post', 'put', 'patch', 'delete'].includes(config.method) &&
-        config.url !== '/login' && auth.csrfToken) {
+    // 데이터 변경 요청에 CSRF Token 첨부
+    if (
+        ['post', 'put', 'patch', 'delete'].includes(config.method) &&
+        !['/login', '/signup'].includes(config.url) &&
+        auth.csrfToken
+    ) {
         config.headers['X-CSRF-Token'] = auth.csrfToken
+    }
+
+    // 현재 계정이 선택한 조직 ID 첨부
+    const orgId = sessionStorage.getItem('orgId')
+    const orgUsername = sessionStorage.getItem('orgUsername')
+
+    if (
+        auth.isAuthenticated &&
+        orgId &&
+        orgUsername === auth.username
+    ) {
+        config.headers['X-Organization'] = orgId
     }
 
     return config
 })
 
-// 3. Response Interceptor: 인증 실패 처리
+
+// 3. Response Interceptor
 http.interceptors.response.use(
     response => response,
 
@@ -30,21 +48,18 @@ http.interceptors.response.use(
         const auth = useAuthStore()
 
         // 현재 인증 상태에서 발생한 401만 공통 처리
-        // 로그인·인증 상태 조회의 401과 403은 각 API 호출부에서 처리
         if (
             error.response?.status === 401 &&
-            error.config?.url !== '/login' &&
-            error.config?.url !== '/auth/me' &&
+            !['/login', '/signup', '/auth/me'].includes(error.config?.url) &&
             auth.csrfToken &&
             error.config?.authMarker === auth.csrfToken
         ) {
             auth.clearUser()
 
-            location.replace(
-                '/login?redirect=' + encodeURIComponent(location.pathname)
-            )
+            location.replace('/login')
         }
 
+        // 403은 각 API 호출부 및 Router에서 처리
         return Promise.reject(error)
     }
 )

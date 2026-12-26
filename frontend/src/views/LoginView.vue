@@ -1,91 +1,105 @@
 <script setup>
-import { reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { login } from '../api/authApi'
+import { ref } from 'vue'
+import { useRoute } from 'vue-router'
+
+import { login, signup } from '../api/authApi'
 import { useAuthStore } from '../stores/authStore'
 
-// 1. Route, Router 및 Store
-const route = useRoute()
-const router = useRouter()
+// 1. 인증 Store 및 화면 상태
 const auth = useAuthStore()
+const route = useRoute()
 
-// 2. 반응형 상태
-const form = reactive({
-    username: '',
-    password: ''
-})
+const username = ref('')
+const password = ref('')
+const signupMode = ref(false)
+const busy = ref(false)
 
-const submitting = ref(false)
-
-const errorMessage = ref(
+const message = ref(
     route.query.unavailable === '1'
         ? '인증 상태를 확인하지 못했습니다.'
         : ''
 )
 
-// 3. 로그인 처리
-async function submitLogin() {
-    if (submitting.value) {
-        return
-    }
+// 2. 회원가입 및 로그인 처리
+async function submit() {
+    if (busy.value) return
 
-    submitting.value = true
-    errorMessage.value = ''
+    busy.value = true
+    message.value = ''
+
+    const body = {
+        username: username.value.trim().toLowerCase(),
+        password: password.value
+    }
 
     try {
-        const response = await login({
-            username: form.username,
-            password: form.password
-        })
+        // 회원가입
+        if (signupMode.value) {
+            await signup(body)
 
-        // 사용자 아이디 및 CSRF Token 저장
-        auth.setUser(response.data)
+            signupMode.value = false
+            message.value = '가입했습니다. 로그인하세요.'
+        }
 
-        // 외부 URL 등 임의 경로로 이동하지 않도록 허용된 회원 화면만 이동
-        const path = route.query.redirect
-        const valid =
-            typeof path === 'string' &&
-            /^\/members(?:\/new|\/\d+(?:\/edit)?)?$/.test(path)
+        // 로그인
+        else {
+            const { data } = await login(body)
 
-        await router.replace(valid ? path : '/members')
-    } catch {
-        errorMessage.value = '로그인하지 못했습니다.'
+            auth.startSession(data)
+
+            location.replace('/spaces')
+        }
+    } catch (error) {
+        const status = error.response?.status
+
+        if (status === 409) {
+            message.value = '다른 아이디를 사용하세요.'
+        } else if (status === 422) {
+            message.value = '아이디와 비밀번호 입력 조건을 확인하세요.'
+        } else if (status === 401) {
+            message.value = '아이디와 비밀번호를 확인하세요.'
+        } else {
+            message.value = '요청을 처리하지 못했습니다.'
+        }
     } finally {
-        form.password = ''
-        submitting.value = false
+        password.value = ''
+        busy.value = false
     }
 }
-</script>
 
+// 3. 로그인 및 회원가입 화면 전환
+function toggleMode() {
+    signupMode.value = !signupMode.value
+    password.value = ''
+    message.value = ''
+}
+</script>
 <template>
-    <form @submit.prevent="submitLogin">
+    <h2>{{ signupMode ? '회원가입' : '로그인' }}</h2>
+    <form @submit.prevent="submit">
+        <p v-if="signupMode">
+            아이디: 영문 소문자로 시작하는 영문 소문자, 숫자, 밑줄 3~40자
+            <br>
+            비밀번호: 15~128자
+        </p>
         <p>
             <label for="username">아이디</label>
-            <input
-                id="username"
-                v-model="form.username"
-                autocomplete="username"
-                required
-            >
+            <input id="username" v-model.trim="username" autocomplete="username"
+                :pattern="signupMode ? '[a-z][a-z0-9_]{2,39}' : undefined" required>
         </p>
-
         <p>
             <label for="password">비밀번호</label>
-            <input
-                id="password"
-                v-model="form.password"
-                type="password"
-                autocomplete="current-password"
-                required
-            >
+            <input id="password" v-model="password" type="password" :minlength="signupMode ? 15 : undefined"
+                :maxlength="signupMode ? 128 : undefined"
+                :autocomplete="signupMode ? 'new-password' : 'current-password'" required>
         </p>
-
-        <button type="submit" :disabled="submitting">
-            {{ submitting ? '로그인 중...' : '로그인' }}
+        <button type="submit" :disabled="busy">
+            {{ signupMode ? '가입하기' : '로그인' }}
         </button>
 
-        <p v-if="errorMessage" role="alert">
-            {{ errorMessage }}
-        </p>
+        <button type="button" :disabled="busy" @click="toggleMode">
+            {{ signupMode ? '로그인으로 돌아가기' : '회원가입' }}
+        </button>
     </form>
+    <p v-if="message" role="status">{{ message }}</p>
 </template>

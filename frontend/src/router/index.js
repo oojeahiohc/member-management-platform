@@ -1,47 +1,61 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { useAuthStore } from '../stores/authStore'
+import { useWorkspace } from '../stores/workspace'
+import { getCurrentUser } from '../api/authApi'
+
+import LoginView from '../views/LoginView.vue'
+import SpacesView from '../views/SpacesView.vue'
+import StaffView from '../views/StaffView.vue'
+
 import MemberListView from '../views/MemberListView.vue'
 import MemberCreateView from '../views/MemberCreateView.vue'
 import MemberDetailView from '../views/MemberDetailView.vue'
 import MemberEditView from '../views/MemberEditView.vue'
 import NotFoundView from '../views/NotFoundView.vue'
-import LoginView from '../views/LoginView.vue'
 
-import { useAuthStore } from '../stores/authStore'
-import { getCurrentUser } from '../api/authApi'
 
-// 1. Router 및 Route 설정
+// 1. Router 설정
 const router = createRouter({
     history: createWebHistory(),
 
     routes: [
         {
+            path: '/',
+            redirect: '/spaces'
+        },
+        {
             path: '/login',
             component: LoginView
         },
         {
-            path: '/',
-            redirect: '/members'
+            path: '/spaces',
+            component: SpacesView
+        },
+        {
+            path: '/staff',
+            component: StaffView,
+            meta: { requiresOrganization: true, owner: true }
         },
         {
             path: '/members',
-            meta: { requiresAuth: true },
-            component: MemberListView
+            component: MemberListView,
+            meta: { requiresOrganization: true }
         },
         {
             path: '/members/new',
-            meta: { requiresAuth: true },
-            component: MemberCreateView
+            component: MemberCreateView,
+            meta: { requiresOrganization: true, owner: true }
         },
         {
             path: '/members/:id',
-            meta: { requiresAuth: true },
-            component: MemberDetailView
+            component: MemberDetailView,
+            meta: { requiresOrganization: true }
         },
         {
             path: '/members/:id/edit',
-            meta: { requiresAuth: true },
-            component: MemberEditView
+            component: MemberEditView,
+            meta: { requiresOrganization: true, owner: true }
         },
         {
             path: '/:pathMatch(.*)*',
@@ -50,34 +64,78 @@ const router = createRouter({
     ]
 })
 
+
 // 2. Navigation Guard
 router.beforeEach(async to => {
-    if (!to.meta.requiresAuth) {
-        return
-    }
-
     const auth = useAuthStore()
+    const workspace = useWorkspace()
 
+    // Server에서 JWT 유효성 확인 및 인증 상태 복원
     try {
-        // 인증이 필요한 화면 이동 시 Server에서 JWT 유효성 확인
-        const response = await getCurrentUser()
+        const { data } = await getCurrentUser()
 
-        // Cookie가 유효하면 새로고침 이후에도 로그인 상태 및 CSRF Token 복원
-        auth.setUser(response.data)
+        auth.setUser(data)
     } catch (error) {
         auth.clearUser()
+        workspace.clear()
 
-        // 인증 실패와 Server 연결 오류 구분
+        if (to.path === '/login') return true
+
         return {
             path: '/login',
-            query: {
-                redirect: to.path,
-                ...(error.response?.status !== 401
-                    ? { unavailable: '1' }
-                    : {})
-            }
+            query: error.response?.status === 401
+                ? {}
+                : { unavailable: '1' }
         }
     }
+
+    // 이미 로그인한 경우 내 조직 화면으로 이동
+    if (to.path === '/login') {
+        return '/spaces'
+    }
+
+    // 내 조직 화면에서 기존 조직 선택 상태 제거
+    if (to.path === '/spaces') {
+        auth.clearOrganization()
+        workspace.clear()
+
+        return true
+    }
+
+    // 조직 선택이 필요하지 않은 화면
+    if (!to.meta.requiresOrganization) {
+        return true
+    }
+
+    // 조직 미선택 여부 검사
+    if (!sessionStorage.getItem('orgId')) {
+        workspace.clear()
+
+        return '/spaces'
+    }
+
+    // 현재 조직의 접근 권한 및 항목 조회
+    try {
+        await workspace.refresh()
+    } catch (error) {
+        if (error.response?.status === 401) {
+            return false
+        }
+
+        auth.clearOrganization()
+        workspace.clear()
+
+        alert('조직 접근 권한과 연결 상태를 확인하세요.')
+
+        return '/spaces'
+    }
+
+    // 조직 관리자 권한 검사
+    if (to.meta.owner && !workspace.owner) {
+        return '/members'
+    }
+
+    return true
 })
 
 export default router

@@ -3,12 +3,14 @@ import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import BasePanel from '../components/BasePanel.vue'
 import { getMember } from '../api/memberApi'
+import { useWorkspace } from '../stores/workspace'
 
 // 1. Route 및 반응형 상태 선언
 const route = useRoute()
 const member = ref(null)
 const loading = ref(false)
 const errorMessage = ref('')
+const workspace = useWorkspace()
 
 // 2. 회원 상세 조회
 async function loadMember() {
@@ -53,7 +55,9 @@ onMounted(loadMember)
         </dl>
         <!-- footer Slot: 수정 및 목록 이동 링크 -->
         <template #footer>
-            <RouterLink v-if="member" :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
+            <RouterLink v-if="member && workspace.owner" :to="'/members/' + member.member_id + '/edit'">
+                수정
+            </RouterLink>
             <RouterLink to="/members">목록</RouterLink>
         </template>
     </BasePanel>

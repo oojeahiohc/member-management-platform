@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useMemberStore } from '../stores/memberStore'
 import BasePanel from '../components/BasePanel.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import { useWorkspace } from '../stores/workspace'
 
 // 1. Store 및 Local State 선언
 const store = useMemberStore()
@@ -16,6 +17,7 @@ const deleteErrorMessage = ref('')  // 비활성화 오류
 
 const deleteTarget = ref(null)  // 비활성화 대상 회원 객체
 const deleting = ref(false)     // 비활성화 요청 진행 여부
+const workspace = useWorkspace()
 
 // 2. 회원 검색
 const filteredMembers = computed(() => {
@@ -86,7 +88,7 @@ onMounted(store.loadMembers)
                     <th scope="col">나이</th>
                     <th scope="col">성별</th>
                     <th scope="col">지역</th>
-                    <th scope="col">관리</th>
+                    <th v-if="workspace.owner" scope="col">관리</th>
                 </tr>
             </thead>
             <tbody>
@@ -98,10 +100,10 @@ onMounted(store.loadMembers)
                     <td>{{ member.age }}</td>
                     <td>{{ member.gender }}</td>
                     <td>{{ member.region }}</td>
-                    <td>
-                        <RouterLink :to="'/members/' + member.member_id + '/edit'">수정</RouterLink>
-                        <!-- 비활성화 대상 저장 및 Modal 표시 -->
-                        <!-- 비활성화 요청 중에는 Button 비활성화 -->
+                    <td v-if="workspace.owner">
+                        <RouterLink :to="'/members/' + member.member_id + '/edit'">
+                            수정
+                        </RouterLink>
                         <button type="button" :disabled="deleting" @click="deleteTarget = member">
                             비활성화
                         </button>
@@ -117,10 +119,6 @@ onMounted(store.loadMembers)
     <!-- 6. 비활성화 확인 Modal 연결 -->
     <!-- 비활성화 대상이 있으면 Modal 표시, null이면 Unmount -->
     <!-- 취소 시 선택 해제, 확인 시에만 비활성화 API 호출 -->
-    <ConfirmModal
-        v-if="deleteTarget"
-        :member-name="deleteTarget.name"
-        @cancel="deleteTarget = null"
-        @confirm="removeMember"
-    />
+    <ConfirmModal v-if="workspace.owner && deleteTarget" :member-name="deleteTarget.name" @cancel="deleteTarget = null"
+        @confirm="removeMember" />
 </template>
