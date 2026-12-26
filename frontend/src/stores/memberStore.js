@@ -20,22 +20,22 @@ export const useMemberStore = defineStore('member', () => {
     })
 
     // 3. 활성화 상태별 회원 목록 조회
+    // 활성화 상태별 회원 목록 조회
     async function loadMembers(active = activeFilter.value) {
         activeFilter.value = active
 
         loading.value = true
         errorMessage.value = ''
 
-        // 이전 조회 조건의 회원 목록 초기화
-        members.value = []
-
         try {
             const response = await getMembers(activeFilter.value)
 
+            // 조회 성공 이후 목록 교체
             members.value = response.data
         } catch (error) {
             console.error(error)
 
+            members.value = []
             errorMessage.value = '회원 목록을 불러오지 못했습니다.'
         } finally {
             loading.value = false
