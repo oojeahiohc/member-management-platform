@@ -114,3 +114,16 @@ textarea.native-control {
 .app-notice--warning {
     --notice-color: var(--color-status-warning);
 }
+
+/* 가로 입력 Form */
+.inline-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.inline-form .form-field {
+    flex: 1 1 180px;
+    min-width: 0;
+}
