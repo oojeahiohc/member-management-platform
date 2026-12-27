@@ -330,3 +330,61 @@
         gap: var(--layout-gutter);
     }
 }
+
+/* 설정 목록 공통 Layout */
+.settings-list {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.settings-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--control-radius);
+}
+
+.settings-item__body {
+    display: grid;
+    flex: 1 1 180px;
+    gap: var(--space-1);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.settings-item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+}
+
+/* Checkbox 및 Label */
+.checkbox-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    font-size: var(--font-size-label);
+}
+
+.checkbox-label input {
+    accent-color: var(--color-brand-primary);
+}
+
+/* Dialog에서 보관 Button을 왼쪽에 배치 */
+.dialog-destructive {
+    margin-right: auto;
+}
