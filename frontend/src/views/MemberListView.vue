@@ -10,6 +10,7 @@ import { useMemberSearch } from '../composables/useMemberSearch'
 import MemberTable from '../components/MemberTable.vue'
 import MemberCard from '../components/MemberCard.vue'
 import ConfirmModal from '../components/ConfirmModal.vue'
+import AppNotice from '../components/AppNotice.vue'
 
 // 1. Store 및 Local State
 const store = useMemberStore()
@@ -49,24 +50,24 @@ watch(activeFilter, () => {
 function selectTarget(member) {
     if (!workspace.owner || changing.value) return
 
+    statusErrorMessage.value = ''
     statusTarget.value = {
         member,
         active: !member.active
     }
 }
 
-// 5. 회원 활성화 상태 변경
+// 5. 기존 회원 상태 변경 API 사용
 async function changeStatus() {
     if (!workspace.owner || !statusTarget.value || changing.value) return
 
     const { member, active } = statusTarget.value
-
-    statusTarget.value = null
     statusErrorMessage.value = ''
     changing.value = true
 
     try {
         await store.changeMemberStatus(member.member_id, active)
+        statusTarget.value = null
     } catch (error) {
         console.error(error)
         statusErrorMessage.value = active
@@ -116,13 +117,14 @@ onMounted(() => store.loadMembers())
             </div>
 
             <!-- 6. 조회 상태 및 오류 표시 -->
-            <p v-if="statusErrorMessage" class="error-message" role="alert">{{ statusErrorMessage }}</p>
-            <p v-if="loading">회원 목록을 불러오는 중입니다.</p>
-            <p v-else-if="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
-            <p v-else-if="members.length === 0">
-                {{ activeFilter ? '활성 회원이 없습니다.' : '비활성 회원이 없습니다.' }}
-            </p>
-            <p v-else-if="matches.length === 0">검색 결과가 없습니다.</p>
+            <AppNotice v-if="loading" message="회원 목록을 불러오는 중입니다." />
+
+            <AppNotice v-else-if="errorMessage" :message="errorMessage" severity="error" />
+
+            <AppNotice v-else-if="members.length === 0"
+                :message="activeFilter ? '활성 회원이 없습니다.' : '비활성 회원이 없습니다.'" />
+
+            <AppNotice v-else-if="matches.length === 0" message="검색 결과가 없습니다." />
 
             <template v-else>
                 <!-- CSS: Tablet·PC Table -->
@@ -156,6 +158,7 @@ onMounted(() => store.loadMembers())
 
         <!-- 8. 회원 상태 변경 확인 Modal -->
         <ConfirmModal v-if="workspace.owner && statusTarget" :member-name="statusTarget.member.name"
-            :active="statusTarget.active" @cancel="statusTarget = null" @confirm="changeStatus" />
+            :active="statusTarget.active" :busy="changing" :error-message="statusErrorMessage"
+            @cancel="statusTarget = null" @confirm="changeStatus" />
     </section>
 </template>

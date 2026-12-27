@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import Select from 'primevue/select'
+import AppNotice from './components/AppNotice.vue'
 import http from './api/http'
 import { useAuthStore } from './stores/authStore'
 import { useWorkspace } from './stores/workspace'
@@ -175,7 +176,9 @@ async function logout() {
         </RouterLink>
       </nav>
     </div>
-    <p v-if="errorMessage" class="app-container error-message" role="alert">{{ errorMessage }}</p>
+    <div v-if="errorMessage" class="app-container">
+      <AppNotice :message="errorMessage" severity="error" />
+    </div>
   </header>
 
   <!-- CSS: 로그인 화면은 기존 Layout 유지 -->
@@ -186,7 +189,7 @@ async function logout() {
         option-label="label" option-value="value" :pt="{ overlay: { class: 'organization-select-overlay' } }"
         aria-label="조직 선택" :loading="loadingOrganizations" :disabled="switching || loggingOut"
         @update:model-value="switchOrganization" />
-      <p v-if="organizationError" class="error-message" role="alert">{{ organizationError }}</p>
+      <AppNotice :message="organizationError" severity="error" />
     </div>
 
     <RouterView :key="route.fullPath" />

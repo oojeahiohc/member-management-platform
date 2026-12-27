@@ -1,5 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import AppNotice from '../components/AppNotice.vue'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Dialog from 'primevue/dialog'
@@ -9,6 +11,7 @@ import { useAuthStore } from '../stores/authStore'
 
 // 1. 화면 상태
 const auth = useAuthStore()
+const route = useRoute()
 
 const spaces = ref([])
 const name = ref('')
@@ -154,7 +157,10 @@ onMounted(() => refresh())
             <Button type="button" icon="pi pi-plus" label="조직 만들기" :disabled="busy" @click="openDialog('create')" />
         </div>
 
-        <p v-if="message" class="error-message" role="alert">{{ message }}</p>
+        <AppNotice v-if="route.query.organizationUnavailable === '1'"
+            message="조직 접근 권한과 연결 상태를 확인하세요." severity="warning" />
+
+        <AppNotice :message="message" severity="error" />
         <p v-if="busy && !loaded">조직 목록을 불러오는 중입니다.</p>
         <p v-else-if="loaded && !spaces.length">조직을 만들거나 관리자에게 초대를 요청하세요.</p>
 
@@ -200,7 +206,7 @@ onMounted(() => refresh())
                 <p class="dialog-copy">비밀번호 변경 후 다시 로그인해야 합니다.</p>
             </template>
 
-            <p v-if="dialogMessage" class="error-message" role="alert">{{ dialogMessage }}</p>
+            <AppNotice :message="dialogMessage" severity="error" />
 
             <div class="dialog-actions">
                 <Button type="button" label="취소" severity="secondary" :disabled="busy" @click="dialogOpen = false" />
