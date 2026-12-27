@@ -145,10 +145,10 @@ onMounted(() => store.loadMembers())
                     · 검색 결과 {{ matches.length }}명
                 </p>
                 <nav v-if="pages > 1" class="action-row" aria-label="회원 목록 페이지">
-                    <Button type="button" label="이전" variant="outlined" :disabled="page === 1 || changing"
+                    <Button type="button" label="이전" severity="secondary" :disabled="page === 1 || changing"
                         @click="page--" />
                     <span>{{ page }} / {{ pages }}</span>
-                    <Button type="button" label="다음" variant="outlined" :disabled="page === pages || changing"
+                    <Button type="button" label="다음" severity="secondary" :disabled="page === pages || changing"
                         @click="page++" />
                 </nav>
             </div>

@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount as mountComponent } from '@vue/test-utils'
+import PrimeVue from 'primevue/config'
 
 import MemberForm from './MemberForm.vue'
 
+function mount(component, options = {}) {
+    return mountComponent(component, {
+        ...options,
+        global: {
+            ...options.global,
+            plugins: [PrimeVue]
+        }
+    })
+}
 
 describe('MemberForm', () => {
 

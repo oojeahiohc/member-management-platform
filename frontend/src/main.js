@@ -11,6 +11,7 @@ import './styles/base.css'
 import './styles/components.css'
 import './styles/layout.css'
 import './styles/members.css'
+import './styles/forms.css'
 
 // Application 생성 -> Pinia 등록 -> Plugin 등록 ->Router 등록 -> DOM 연결
 createApp(App)

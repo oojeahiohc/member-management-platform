@@ -1,17 +1,18 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
-
-import BasePanel from '../components/BasePanel.vue'
+import { useRoute, useRouter } from 'vue-router'
+import Button from 'primevue/button'
+import AppNotice from '../components/AppNotice.vue'
 import { getMember } from '../api/memberApi'
 import { useWorkspace } from '../stores/workspace'
 
-// 1. Route 및 Workspace Store
+// 1. Router 및 상태
 const route = useRoute()
+const router = useRouter()
 const workspace = useWorkspace()
 
 const member = ref(null)
-const loading = ref(false)
+const loading = ref(true)
 const errorMessage = ref('')
 const notFound = ref(false)
 
@@ -24,12 +25,8 @@ async function loadMember() {
 
     try {
         const response = await getMember(route.params.id)
-
         member.value = response.data
     } catch (error) {
-        console.error(error)
-
-        // 현재 조직에서 조회할 수 없는 회원
         if (error.response?.status === 404) {
             notFound.value = true
         } else {
@@ -40,70 +37,68 @@ async function loadMember() {
     }
 }
 
-// 3. Component Mount 시 회원 상세 조회
 onMounted(loadMember)
 </script>
 
-
 <template>
-    <BasePanel aria-labelledby="member-detail-title">
+    <section class="page-layout" aria-labelledby="member-detail-title">
+        <h1 id="member-detail-title" class="page-title">회원 상세</h1>
 
-        <template #header>
-            <h2 id="member-detail-title">회원 상세</h2>
+        <AppNotice v-if="loading" message="회원 정보를 불러오는 중입니다." />
+
+        <AppNotice v-else-if="notFound" message="현재 선택한 조직에서 회원 정보를 조회할 수 없습니다." severity="warning" />
+
+        <AppNotice v-else-if="errorMessage" :message="errorMessage" severity="error" />
+
+        <template v-else-if="member">
+            <!-- CSS: 기본 정보 Panel -->
+            <section class="surface-panel">
+                <div class="page-heading">
+                    <h2 class="panel-heading">{{ member.name }}</h2>
+                    <span class="status-tag" :class="{ 'status-tag--owner': member.active }">
+                        {{ member.active ? '활성' : '비활성' }}
+                    </span>
+                </div>
+
+                <dl class="detail-grid">
+                    <div>
+                        <dt>회원 번호</dt>
+                        <dd>{{ member.member_id }}</dd>
+                    </div>
+                    <div>
+                        <dt>나이</dt>
+                        <dd>{{ member.age }}세</dd>
+                    </div>
+                    <div>
+                        <dt>성별</dt>
+                        <dd>{{ member.gender }}</dd>
+                    </div>
+                    <div>
+                        <dt>지역</dt>
+                        <dd>{{ member.region }}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <!-- CSS: 사용자 정의 항목 Panel -->
+            <section v-if="workspace.fields.length" class="surface-panel">
+                <h2 class="panel-heading">사용자 정의 항목</h2>
+
+                <dl class="detail-grid">
+                    <div v-for="field in workspace.fields" :key="field.id">
+                        <dt>{{ field.label }}</dt>
+                        <dd>{{ member.extra?.[field.id] ?? '-' }}</dd>
+                    </div>
+                </dl>
+            </section>
         </template>
 
-        <!-- 4. 조회 상태 및 오류 표시 -->
-        <p v-if="loading">
-            회원 정보를 불러오는 중입니다.
-        </p>
-
-        <template v-else-if="notFound">
-
-            <p role="alert">회원을 찾을 수 없습니다.</p>
-
-            <p>
-                현재 선택한 조직에서 회원 정보를 조회할 수 없습니다.
-            </p>
-
-        </template>
-
-        <p v-else-if="errorMessage" role="alert">
-            {{ errorMessage }}
-        </p>
-
-        <!-- 5. 회원 상세 정보 -->
-        <dl v-else-if="member">
-            <dt>번호</dt>
-            <dd>{{ member.member_id }}</dd>
-            <dt>회원 이름</dt>
-            <dd>{{ member.name }}</dd>
-            <dt>나이</dt>
-            <dd>{{ member.age }}</dd>
-            <dt>성별</dt>
-            <dd>{{ member.gender }}</dd>
-            <dt>지역</dt>
-            <dd>{{ member.region }}</dd>
-            <dt>회원 상태</dt>
-            <dd>{{ member.active ? '활성' : '비활성' }}</dd>
-            <!-- 6. 모든 사용자 정의 항목 표시 -->
-            <template v-for="field in workspace.fields" :key="field.id">
-                <dt>{{ field.label }}</dt>
-                <dd>{{ member.extra?.[field.id] ?? '-' }}</dd>
-            </template>
-        </dl>
-
-        <!-- 7. 수정 및 목록 이동 -->
-        <template #footer>
-            <RouterLink v-if="member && workspace.owner" :to="'/members/' + member.member_id + '/edit'">
-                수정
-            </RouterLink>
-            <RouterLink to="/members">
-                회원 목록으로 이동
-            </RouterLink>
-            <!-- 404 발생 시 조직 목록 이동 제공 -->
-            <a v-if="notFound" href="/spaces">
-                조직 목록으로 이동
-            </a>
-        </template>
-    </BasePanel>
+        <!-- 기존 조직 접근 오류 대응 및 이동 기능 유지 -->
+        <div v-if="!loading" class="action-row">
+            <Button type="button" label="목록" severity="secondary" @click="router.push('/members')" />
+            <Button v-if="notFound" type="button" label="조직 목록" @click="router.push('/spaces')" />
+            <Button v-if="member && workspace.owner" type="button" label="수정"
+                @click="router.push('/members/' + member.member_id + '/edit')" />
+        </div>
+    </section>
 </template>
