@@ -1,5 +1,6 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { availableStatistics, statisticLabels } from '../utils/fieldStatistics'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
 import AppNotice from '../components/AppNotice.vue'
@@ -31,6 +32,19 @@ const kinds = {
     date: '날짜'
 }
 
+// 자료형에 맞는 통계 방식만 표시
+const statisticOptions = computed(() => availableStatistics(draft.value.kind))
+
+// 신규 항목의 자료형 변경 시 허용되지 않는 통계 설정 제거
+watch(
+    () => draft.value.kind,
+    kind => {
+        draft.value.statistics = (draft.value.statistics ?? [])
+            .filter(key => availableStatistics(kind).includes(key))
+    },
+    { flush: 'sync' }
+)
+
 function showMessage(text, type) {
     message.value = text
     severity.value = type
@@ -57,7 +71,9 @@ function edit(field) {
         kind: field?.kind ?? 'text',
         visible: field?.visible ?? true,
         required: field?.required ?? false,
-        position: field?.position ?? nextPosition
+        position: field?.position ?? nextPosition,
+        // 기존 값 복사 및 신규 항목의 통계 제외
+        statistics: [...(field?.statistics ?? [])]
     }
 
     choices.value = field?.options?.join('\n') ?? ''
@@ -185,6 +201,7 @@ async function archive() {
                             <span>{{ field.required ? '필수' : '선택' }}</span>
                             <span>{{ field.visible ? '목록 표시' : '목록 숨김' }}</span>
                             <span>순서 {{ field.position }}</span>
+                            <span>{{ field.statistics?.length ? '통계 사용' : '통계 제외' }}</span>
                         </div>
                     </div>
 
@@ -242,6 +259,17 @@ async function archive() {
                     회원 목록에 표시
                 </label>
             </div>
+
+            <fieldset class="form-section" :disabled="busy">
+                <legend>통계 설정</legend>
+                <div class="checkbox-row">
+                    <label v-for="key in statisticOptions" :key="key" class="checkbox-label">
+                        <input v-model="draft.statistics" type="checkbox" :value="key">
+                        {{ statisticLabels[key] }}
+                    </label>
+                </div>
+                <p class="form-note">선택하지 않으면 통계 화면에 표시하지 않습니다.</p>
+            </fieldset>
 
             <AppNotice :message="dialogMessage" severity="error" />
 

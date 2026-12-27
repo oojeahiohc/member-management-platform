@@ -1,0 +1,54 @@
+/* 1. 통계 Card 반응형 Layout */
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: var(--component-gap);
+    min-width: 0;
+}
+
+.metric-tile {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--control-radius);
+    overflow-wrap: anywhere;
+}
+
+.metric-label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+}
+
+.metric-value {
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-semibold);
+}
+
+/* 2. 지역별 통계 막대 */
+.stats-bars {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.stats-bar {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--font-size-caption);
+}
+
+.stats-bar__track {
+    height: var(--space-2);
+    overflow: hidden;
+    border-radius: var(--control-radius);
+    background-color: var(--color-background-default);
+}
+
+.stats-bar__fill {
+    height: 100%;
+    border-radius: var(--control-radius);
+    background-color: var(--color-brand-primary);
+}
