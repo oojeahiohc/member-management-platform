@@ -49,7 +49,7 @@ async function logout() {
 </script>
 
 <template>
-  <header>
+  <header v-if="route.path !== '/login'">
     <h1>회원 관리 프로그램</h1>
     <nav v-if="auth.isAuthenticated" aria-label="주요 메뉴">
       <!-- 현재 Page를 다시 불러와 회원 Store 초기화 -->

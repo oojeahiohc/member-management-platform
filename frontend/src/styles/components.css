@@ -1,0 +1,61 @@
+/* Input Field Layout */
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.form-field__label,
+.form-field .p-inputtext {
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height);
+}
+
+.form-field__label {
+    color: var(--color-text-strong);
+}
+
+/* Input 테두리 */
+.form-field .p-inputtext {
+    border: 1px solid var(--p-inputtext-border-color);
+}
+
+/* Focus 상태 */
+.form-field .p-inputtext:enabled:focus {
+    border-color: var(--p-inputtext-focus-border-color);
+}
+
+/* 입력 오류는 Focus 상태보다 우선 */
+.form-field .p-inputtext:enabled:is(.p-invalid, :user-invalid, [aria-invalid="true"]) {
+    border-color: var(--p-inputtext-invalid-border-color);
+}
+
+.form-field .p-inputtext:disabled {
+    cursor: not-allowed;
+}
+
+/* Button 비활성화 */
+.p-button:disabled:not(.p-button-link) {
+    background-color: var(--color-background-default);
+    color: var(--color-text-primary);
+    border-color: var(--color-background-default);
+    cursor: not-allowed;
+}
+
+/* Button 요청 진행 상태 */
+.p-button:disabled[aria-busy="true"] {
+    cursor: wait;
+}
+
+/* Loading Icon */
+.p-button-loading-icon.pi-spin {
+    animation-duration: 1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .p-button-loading-icon.pi-spin {
+        animation: none;
+    }
+}
