@@ -1,49 +1,30 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
+import Dialog from 'primevue/dialog'
+import Button from 'primevue/button'
 
-// 1. Props 및 Emit 선언
 const props = defineProps({
-    memberName: {
-        type: String,
-        required: true
-    },
-
-    active: {
-        type: Boolean,
-        default: false
-    }
+    memberName: { type: String, required: true },
+    active: { type: Boolean, default: false }
 })
 
 const emit = defineEmits(['confirm', 'cancel'])
 
-// 2. 변경할 상태에 따른 문구 설정
-const actionText = computed(() => {
-    return props.active ? '재활성화' : '비활성화'
-})
-
-// 3. Template Ref 및 Lifecycle 처리
-const dialog = ref(null)
-
-onMounted(() => {
-    dialog.value.showModal()
-})
+const actionText = computed(() => props.active ? '재활성화' : '비활성화')
 </script>
 
 <template>
-    <Teleport to="body">
-        <dialog ref="dialog" aria-labelledby="status-title" @cancel.prevent="emit('cancel')">
-            <h2 id="status-title">
-                회원 {{ actionText }}
-            </h2>
-            <p>
-                {{ memberName }} 회원을 {{ actionText }}하시겠습니까?
-            </p>
-            <button type="button" autofocus @click="emit('cancel')">
-                취소
-            </button>
-            <button type="button" @click="emit('confirm')">
-                {{ actionText }}
-            </button>
-        </dialog>
-    </Teleport>
+    <Dialog :visible="true" class="app-dialog" modal :draggable="false" :header="'회원 ' + actionText"
+        @update:visible="value => { if (!value) emit('cancel') }">
+        <p class="dialog-copy">{{ memberName }} 회원을 {{ actionText }}하시겠습니까?</p>
+        <p v-if="!active" class="dialog-copy">
+            회원 정보는 삭제되지 않으며 이후 재활성화할 수 있습니다.
+        </p>
+
+        <div class="dialog-actions">
+            <Button type="button" label="취소" severity="secondary" autofocus @click="emit('cancel')" />
+            <Button type="button" :label="actionText" :severity="active ? 'primary' : 'danger'"
+                @click="emit('confirm')" />
+        </div>
+    </Dialog>
 </template>

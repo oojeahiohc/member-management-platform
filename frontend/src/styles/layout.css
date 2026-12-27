@@ -1,0 +1,332 @@
+/* 1. 공통 Content 영역 */
+.app-container {
+    width: calc(100% - 2 * var(--page-padding-x));
+    max-width: var(--layout-content-width);
+    margin-inline: auto;
+}
+
+/* 2. Header 및 상단 Navigation */
+.app-header {
+    background-color: var(--color-background-surface);
+}
+
+.app-header__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-height: var(--header-height);
+    padding-block: var(--space-1);
+}
+
+.app-brand {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-h1);
+    font-weight: var(--font-weight-bold);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-brand__initial {
+    color: var(--color-brand-secondary);
+}
+
+.app-brand__suffix {
+    color: var(--color-brand-primary);
+}
+
+.app-account {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--font-size-caption);
+    overflow-wrap: anywhere;
+}
+
+.app-menu {
+    border-top: 1px solid var(--color-border-default);
+}
+
+.app-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+}
+
+.app-nav__link {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-caption);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-nav__link--active {
+    color: var(--color-brand-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.app-nav__link:hover {
+    color: var(--color-brand-primary-hover);
+}
+
+/* 3. Main 및 조직 선택 */
+.app-content {
+    display: grid;
+    gap: var(--section-main-gap);
+    min-width: 0;
+    padding-block: var(--page-padding-y);
+}
+
+.organization-switch {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+/* 조직 선택 영역과 선택 목록의 공통 색상 */
+.organization-select,
+.organization-select-overlay {
+    --organization-selected-background: color-mix(in srgb, var(--color-brand-secondary) 20%, var(--color-background-surface));
+}
+
+.organization-select {
+    width: min(100%, 240px);
+    --p-select-background: var(--organization-selected-background);
+    --p-select-border-color: var(--color-brand-secondary);
+    --p-select-hover-border-color: var(--color-brand-secondary);
+    --p-select-focus-border-color: var(--color-brand-secondary);
+    --p-select-focus-ring-color: color-mix(in srgb, var(--color-brand-secondary) 55%, var(--color-text-primary));
+}
+
+/* 선택된 조직의 표시 색상 */
+.organization-select-overlay {
+    --p-select-option-selected-background: var(--organization-selected-background);
+    --p-select-option-selected-focus-background: color-mix(in srgb, var(--color-brand-secondary) 30%, var(--color-background-surface));
+    --p-select-option-selected-color: var(--color-text-primary);
+    --p-select-option-selected-focus-color: var(--color-text-primary);
+}
+
+/* 4. 화면 제목 및 공통 Panel */
+.page-layout {
+    display: grid;
+    gap: var(--section-gap);
+    min-width: 0;
+}
+
+.page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.page-title {
+    margin: 0;
+    font-size: var(--font-size-h2);
+}
+
+.surface-panel {
+    display: grid;
+    gap: var(--component-gap);
+    min-width: 0;
+    padding: var(--component-padding);
+    border-radius: var(--space-3);
+    background-color: var(--color-background-surface);
+}
+
+.action-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.action-row > .p-button {
+    max-width: 100%;
+}
+
+/* 5. 상태 Label: 배경색만 20% 적용 */
+.status-tag {
+    --status-color: var(--color-border-default);
+    display: inline-flex;
+    justify-content: center;
+    align-self: start;
+    padding: var(--space-1) var(--space-2);
+    background-color: color-mix(in srgb, var(--status-color) 20%, transparent);
+    border: 1px solid var(--status-color);
+    border-radius: var(--control-radius);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-caption);
+    white-space: nowrap;
+}
+
+.status-tag--owner {
+    --status-color: var(--color-brand-secondary);
+}
+
+.status-tag--pending {
+    --status-color: var(--color-status-warning);
+}
+
+/* 6. Text Button 및 보조 Button */
+.text-action {
+    padding: var(--space-1);
+    border: 1px solid transparent;
+    color: var(--color-text-secondary);
+    background: transparent;
+    cursor: pointer;
+}
+
+.text-action:hover:not(:disabled) {
+    color: var(--color-brand-primary-hover);
+}
+
+.neutral-button,
+.tint-button {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--control-radius);
+    color: var(--color-text-primary);
+    background-color: var(--color-background-surface);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.tint-button {
+    border-color: var(--color-brand-secondary);
+    background-color: color-mix(in srgb, var(--color-brand-secondary) 20%, transparent);
+}
+
+.tint-button:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-brand-secondary) 30%, transparent);
+}
+
+.neutral-button:hover:not(:disabled) {
+    background-color: var(--color-background-default);
+}
+
+.text-action:disabled,
+.neutral-button:disabled,
+.tint-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.text-action:focus-visible,
+.neutral-button:focus-visible,
+.tint-button:focus-visible,
+.app-nav__link:focus-visible,
+.app-brand:focus-visible,
+.text-link:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+}
+
+.text-link {
+    color: var(--color-brand-primary-hover);
+    text-decoration: none;
+    font-weight: var(--font-weight-semibold);
+}
+
+.text-link:hover {
+    text-decoration: underline;
+}
+
+.error-message {
+    margin: 0;
+    color: var(--color-status-error);
+}
+
+/* 7. 내 조직 Card */
+.space-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: var(--component-gap);
+}
+
+.space-card {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+}
+
+.space-card__title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    width: 100%;
+}
+
+.space-card__title h2 {
+    flex: 1 1 120px;
+    min-width: 0;
+    margin: 0;
+    font-size: var(--font-size-body);
+    overflow-wrap: anywhere;
+}
+
+/* 8. 공통 Dialog */
+.app-dialog {
+    width: min(460px, calc(100% - 2 * var(--page-padding-x)));
+    --p-dialog-border-radius: var(--space-3);
+}
+
+/* 닫기 Button: 원형 테두리 및 그림자 제거 */
+.app-dialog .p-dialog-close-button,
+.app-dialog .p-dialog-close-button:enabled:hover,
+.app-dialog .p-dialog-close-button:enabled:active {
+    background-color: transparent;
+    border-color: transparent;
+    border-radius: var(--control-radius);
+    box-shadow: none;
+}
+
+/* 원형 Focus Ring 제거 */
+.app-dialog .p-dialog-close-button:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+/* 키보드 Focus는 배경색으로 구분 */
+.app-dialog .p-dialog-close-button:enabled:focus-visible {
+    background-color: color-mix(in srgb, var(--color-brand-secondary) 30%, var(--color-background-surface));
+    color: var(--color-text-primary);
+}
+
+.dialog-form {
+    display: grid;
+    gap: var(--component-gap);
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+}
+
+.dialog-copy {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 9. Tablet 및 PC */
+@media (min-width: 768px) {
+    .app-nav {
+        justify-content: flex-start;
+        gap: var(--layout-gutter);
+    }
+}
