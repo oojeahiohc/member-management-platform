@@ -1,6 +1,7 @@
 from alembic import op
 import sqlalchemy as sa
 
+
 revision = "0005"
 down_revision = "0004"
 branch_labels = None
@@ -15,19 +16,27 @@ def upgrade():
         sa.text("SELECT org_id FROM account WHERE username = 'admin'")
     ).scalar_one_or_none()
 
-    if org_id is None:
+    # 2. 기존 회원 데이터 존재 여부 확인
+    has_members = connection.execute(
+        sa.text("SELECT EXISTS (SELECT 1 FROM member)")
+    ).scalar_one()
+
+    # 기존 회원이 존재할 경우 관리자 이전 필요
+    # 신규 Database에는 회원이 없으므로 admin 없이 진행
+    if org_id is None and has_members:
         raise RuntimeError("기존 admin 계정을 먼저 이전하세요.")
 
-    # 2. NULL을 허용하는 조직 ID Column 추가
+    # 3. NULL을 허용하는 조직 ID Column 추가
     op.add_column("member", sa.Column("org_id", sa.Integer))
 
-    # 3. 기존 회원을 기본 조직에 배정
-    connection.execute(
-        sa.text("UPDATE member SET org_id = :org_id"),
-        {"org_id": org_id}
-    )
+    # 4. 기존 회원이 존재하는 경우에만 소속 조직 지정
+    if has_members:
+        connection.execute(
+            sa.text("UPDATE member SET org_id = :org_id"),
+            {"org_id": org_id}
+        )
 
-    # 4. NOT NULL 및 Foreign Key 적용
+    # 5. NOT NULL 및 Foreign Key 적용
     op.alter_column("member", "org_id", nullable=False)
 
     op.create_foreign_key(
@@ -38,7 +47,7 @@ def upgrade():
         ["id"]
     )
 
-    # 5. 조직별 조회를 위한 Index 생성
+    # 6. 조직별 조회를 위한 Index 생성
     op.create_index("ix_member_org_id", "member", ["org_id"])
 
 
