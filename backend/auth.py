@@ -356,17 +356,20 @@ def change_password(
 
 
 # 16. 내 조직 및 초대 목록 조회
-@router.get("/spaces")
-def spaces(user: AuthContext = Depends(account), db=DB):
+def list_spaces(db, account_id, *, archived=False):
     stmt = (
         select(Organization, Membership)
         .join(Membership, Organization.id == Membership.org_id)
         .where(
-            Membership.account_id == user.account_id,
-            Organization.archived.is_(False)
+            Membership.account_id == account_id,
+            Organization.archived.is_(archived)
         )
         .order_by(Organization.id)
     )
+
+    # 보관된 조직은 초대를 수락한 구성원에게만 표시
+    if archived:
+        stmt = stmt.where(Membership.accepted.is_(True))
 
     return [
         {
@@ -377,6 +380,17 @@ def spaces(user: AuthContext = Depends(account), db=DB):
         }
         for org, membership in db.execute(stmt)
     ]
+
+
+@router.get("/spaces")
+def spaces(user: AuthContext = Depends(account), db=DB):
+    return list_spaces(db, user.account_id)
+
+
+# 16-1. 내 보관된 조직 목록 조회
+@router.get("/spaces/archived")
+def archived_spaces(user: AuthContext = Depends(account), db=DB):
+    return list_spaces(db, user.account_id, archived=True)
 
 
 # 17. 조직명 검증
@@ -460,6 +474,29 @@ def archive(
     org.archived = True
 
     return {"archived": True}
+
+
+# 21-1. 조직 복원
+@router.patch("/spaces/{org_id}/restore")
+def restore_space(
+    org_id: int,
+    user: AuthContext = Depends(account),
+    db=DB
+):
+    # 보관된 조직은 입장할 수 없으므로 계정과 대상 조직의 소속으로 권한 검증
+    membership = db.get(Membership, (user.account_id, org_id))
+    org = db.get(Organization, org_id)
+
+    if not membership or not org:
+        raise HTTPException(404, "조직을 찾을 수 없습니다.")
+
+    if not membership.accepted or membership.role != "owner":
+        raise HTTPException(403, "관리자 권한이 필요합니다.")
+
+    # 기존 조직 ID 및 소속 데이터 유지
+    org.archived = False
+
+    return {"archived": False}
 
 
 # 22. 조직 직원 및 초대 목록 조회

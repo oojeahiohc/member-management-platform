@@ -7,11 +7,11 @@ from sqlalchemy import select
 from app.models.field import Field
 
 
-# 1. 현재 조직의 사용 중인 항목 조회
-def definitions(db, org_id):
+# 1. 현재 조직의 항목 조회(기본값은 사용 중인 항목)
+def definitions(db, org_id, *, archived=False):
     query = select(Field).where(
         Field.org_id == org_id,
-        Field.archived.is_(False)
+        Field.archived.is_(archived)
     ).order_by(Field.position, Field.id)
 
     return db.scalars(query).all()

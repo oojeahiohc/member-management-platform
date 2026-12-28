@@ -57,13 +57,16 @@ class Result(Spec):
     id: int
 
 
-# 4. 현재 조직의 사용 중인 항목 조회
-def find(db, org_id, field_id):
-    row = db.scalar(select(Column).where(
+# 4. 현재 조직의 항목 조회(기본값은 사용 중인 항목)
+def find(db, org_id, field_id, *, include_archived=False):
+    query = select(Column).where(
         Column.org_id == org_id,
-        Column.id == field_id,
-        Column.archived.is_(False)
-    ))
+        Column.id == field_id
+    )
+    if not include_archived:
+        query = query.where(Column.archived.is_(False))
+
+    row = db.scalar(query)
 
     if row is None:
         raise HTTPException(404, "항목을 찾을 수 없습니다.")
@@ -139,6 +142,12 @@ def read(user=Depends(current_user), db=DB):
     return definitions(db, user.org_id)
 
 
+# 6-1. 보관된 항목 조회(owner)
+@router.get("/archived", response_model=list[Result])
+def read_archived(user=Depends(owner), db=DB):
+    return definitions(db, user.org_id, archived=True)
+
+
 # 7. 항목 등록(owner)
 @router.post("", status_code=201, response_model=Result)
 def create(spec: Spec, user=Depends(owner), db=DB):
@@ -158,3 +167,13 @@ def archive(field_id: int, user=Depends(owner), db=DB):
     find(db, user.org_id, field_id).archived = True
 
     return {"message": "보관되었습니다."}
+
+
+# 10. 항목 복원(owner)
+@router.patch("/{field_id}/restore", response_model=Result)
+def restore(field_id: int, user=Depends(owner), db=DB):
+    row = find(db, user.org_id, field_id, include_archived=True)
+    # 항목 ID 및 회원에게 저장된 입력값 유지
+    row.archived = False
+
+    return row

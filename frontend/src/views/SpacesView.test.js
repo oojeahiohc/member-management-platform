@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { routeLocationKey } from 'vue-router'
 import http from '../api/http'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import SpacesView from './SpacesView.vue'
 
 async function mountSpaces() {
@@ -11,6 +12,7 @@ async function mountSpaces() {
             plugins: [createPinia()],
             provide: { [routeLocationKey]: { query: {} } },
             stubs: {
+                ConfirmDialog: true,
                 Dialog: { props: ['visible'], template: '<div v-if="visible"><slot /></div>' },
                 InputText: {
                     props: ['modelValue'],
@@ -117,4 +119,91 @@ it('수락 요청이 실패하면 오류를 표시하고 초대를 다시 수락
     expect(wrapper.get('.app-notice--error').text()).toBe('초대가 없습니다.')
     expect(wrapper.get('.space-card button').text()).toBe('초대 수락')
     expect(wrapper.get('.space-card button').element.disabled).toBe(false)
+})
+
+const archivedOwner = { id: 10, name: '보관 조직', role: 'owner', accepted: true }
+const archivedViewer = { id: 11, name: '조회 조직', role: 'viewer', accepted: true }
+
+async function toggleArchived(wrapper) {
+    const toggle = wrapper.findAll('.action-row button')
+        .find(button => ['보관된 조직 보기', '내 조직 보기'].includes(button.text()))
+    await toggle.trigger('click')
+    await flushPromises()
+}
+
+it('보관 목록은 관리자에게만 복원 버튼을 표시하고 복원 후 내 조직에서 입장할 수 있다', async () => {
+    const get = vi.spyOn(http, 'get')
+        .mockResolvedValueOnce({ data: [invitation] })
+        .mockResolvedValueOnce({ data: [archivedOwner, archivedViewer] })
+        .mockResolvedValueOnce({ data: [archivedViewer] })
+        .mockResolvedValueOnce({ data: [invitation, archivedOwner] })
+    const patch = vi.spyOn(http, 'patch').mockResolvedValue({ data: { archived: false } })
+    const wrapper = await mountSpaces()
+
+    expect(get).toHaveBeenCalledWith('/spaces')
+    await toggleArchived(wrapper)
+    expect(get).toHaveBeenLastCalledWith('/spaces/archived')
+    expect(wrapper.get('h1').text()).toBe('보관된 조직')
+    const cards = wrapper.findAll('.space-card')
+    expect(cards[0].get('button').text()).toBe('복원')
+    expect(cards[1].find('button').exists()).toBe(false)
+    const focus = vi.spyOn(wrapper.get('h1').element, 'focus')
+
+    await cards[0].get('button').trigger('click')
+    wrapper.getComponent(ConfirmDialog).vm.$emit('cancel')
+    await flushPromises()
+    expect(patch).not.toHaveBeenCalled()
+
+    await cards[0].get('button').trigger('click')
+    wrapper.getComponent(ConfirmDialog).vm.$emit('confirm')
+    await flushPromises()
+    expect(patch).toHaveBeenCalledWith('/spaces/10/restore')
+    expect(focus).toHaveBeenCalled()
+    expect(wrapper.findAll('.space-card')).toHaveLength(1)
+    expect(wrapper.get('.space-card').text()).toContain(archivedViewer.name)
+    expect(wrapper.get('.app-notice--success').text()).toBe('조직이 복원되었습니다.')
+
+    await toggleArchived(wrapper)
+    expect(get).toHaveBeenLastCalledWith('/spaces')
+    expect(wrapper.get('h1').text()).toBe('내 조직')
+    expect(wrapper.findAll('.space-card')[1].get('button').text()).toBe('입장')
+})
+
+it('복원 요청이 실패하면 확인 Dialog와 보관 목록을 유지한다', async () => {
+    vi.spyOn(http, 'get')
+        .mockResolvedValueOnce({ data: [] })
+        .mockResolvedValueOnce({ data: [archivedOwner] })
+    vi.spyOn(http, 'patch').mockRejectedValue({ response: { data: { detail: '관리자 권한이 필요합니다.' } } })
+    const wrapper = await mountSpaces()
+    await toggleArchived(wrapper)
+    await wrapper.get('.space-card button').trigger('click')
+    wrapper.getComponent(ConfirmDialog).vm.$emit('confirm')
+    await flushPromises()
+
+    const confirm = wrapper.getComponent(ConfirmDialog)
+    expect(confirm.props('errorMessage')).toBe('관리자 권한이 필요합니다.')
+    expect(confirm.props('busy')).toBe(false)
+    expect(wrapper.get('.space-card').text()).toContain(archivedOwner.name)
+})
+
+it('조직 복원 후 목록 갱신만 실패하면 복원한 조직을 제외하고 조회만 재시도한다', async () => {
+    vi.spyOn(http, 'get')
+        .mockResolvedValueOnce({ data: [] })
+        .mockResolvedValueOnce({ data: [archivedOwner] })
+        .mockRejectedValueOnce(new Error('조회 실패'))
+        .mockResolvedValueOnce({ data: [] })
+    const patch = vi.spyOn(http, 'patch').mockResolvedValue({ data: { archived: false } })
+    const wrapper = await mountSpaces()
+    await toggleArchived(wrapper)
+    await wrapper.get('.space-card button').trigger('click')
+    wrapper.getComponent(ConfirmDialog).vm.$emit('confirm')
+    await flushPromises()
+
+    expect(wrapper.findComponent(ConfirmDialog).exists()).toBe(false)
+    expect(wrapper.find('.space-card').exists()).toBe(false)
+    expect(wrapper.get('.app-notice--warning').text()).toContain('조직을 복원했지만')
+    await wrapper.get('.neutral-button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.app-notice--warning').exists()).toBe(false)
+    expect(patch).toHaveBeenCalledTimes(1)
 })
