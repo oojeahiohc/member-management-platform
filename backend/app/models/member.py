@@ -21,6 +21,7 @@ class MemberRequest(BaseModel):
 # 기존 Form에서 extra를 누락하여 입력값이 사라지는 문제 방지
 class MemberUpdateRequest(MemberRequest):
     extra: dict[str, object]
+    version: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 # 3. 회원 Response Model
@@ -34,6 +35,11 @@ class MemberResponse(BaseModel):
     region: str
     extra: dict[str, object]
     active: bool
+
+
+# 수정 화면에서 조회한 회원 정보의 버전
+class MemberDetailResponse(MemberResponse):
+    version: str
 
 
 # 4. 회원 활성화 상태 변경 Request Model

@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from auth import router as auth_router
 from app.routers.member_router import router as member_router
 from app.routers.fields import router as field_router
-from app.services.member_service import InvalidName, MemberNotFound
+from app.services.member_service import InvalidName, MemberConflict, MemberNotFound
 
 
 # 1. FastAPI Application 생성
@@ -42,4 +42,13 @@ async def invalid(request, exc):
     return JSONResponse(
         status_code=400,
         content={"detail": "회원 이름을 입력하세요."}
+    )
+
+
+# 6. 조회 이후 회원 정보가 변경된 경우
+@app.exception_handler(MemberConflict)
+async def conflict(request, exc):
+    return JSONResponse(
+        status_code=409,
+        content={"detail": "다른 곳에서 회원 정보가 변경되어 저장하지 못했습니다."}
     )

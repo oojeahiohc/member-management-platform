@@ -14,11 +14,16 @@ def find_all(db, org_id, active=True):
 
 
 # 2. 조직별 회원 상세 조회
-def find_by_id(db, org_id, member_id):
-    return db.scalar(select(Member).where(
+def find_by_id(db, org_id, member_id, *, for_update=False):
+    query = select(Member).where(
         Member.org_id == org_id,
         Member.member_id == member_id
-    ))
+    )
+    if for_update:
+        # 버전 확인과 저장 사이에 다른 요청이 같은 회원을 변경하지 못하도록 잠금
+        query = query.with_for_update().execution_options(populate_existing=True)
+
+    return db.scalar(query)
 
 
 # 3. 회원 등록
@@ -37,7 +42,7 @@ def create(db, org_id, member):
 # 4. 회원 정보 수정
 def update(row, member, field_ids):
     # 공통 입력 항목 수정
-    for key, value in member.model_dump(exclude={"extra"}).items():
+    for key, value in member.model_dump(exclude={"extra", "version"}).items():
         setattr(row, key, value)
 
     # 보관된 사용자 정의 항목의 기존 입력값 유지

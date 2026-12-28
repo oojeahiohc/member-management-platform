@@ -1,6 +1,8 @@
 from alembic import op
 import sqlalchemy as sa
 
+from migrations.member_batch import alter_member
+
 revision = "0006"
 down_revision = "0005"
 branch_labels = None
@@ -40,7 +42,8 @@ def upgrade():
     )
 
     # 3. Database 기본값 제거
-    op.alter_column("member", "extra", server_default=None)
+    with alter_member() as batch:
+        batch.alter_column("extra", server_default=None)
 
 
 def downgrade():

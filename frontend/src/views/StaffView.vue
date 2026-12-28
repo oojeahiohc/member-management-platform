@@ -6,6 +6,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import http from '../api/http'
 import { useAuthStore } from '../stores/authStore'
 import { useWorkspace } from '../stores/workspace'
+import { errorText } from '../utils/apiError'
 
 // 1. 화면 상태
 const auth = useAuthStore()
@@ -26,11 +27,6 @@ const confirmMessage = ref('')
 function showMessage(text, type) {
     message.value = text
     severity.value = type
-}
-
-function errorText(error, fallback) {
-    const detail = error.response?.data?.detail
-    return typeof detail === 'string' ? detail : fallback
 }
 
 // 2. 구성원 목록 조회 및 변경 요청
@@ -59,14 +55,14 @@ async function run(task, successMessage = '') {
     } catch (error) {
         if (changed) {
             showMessage('요청은 완료되었지만 목록을 갱신하지 못했습니다. 화면을 새로 고침하세요.', 'warning')
-        } else {
-            const text = errorText(error, '입력값과 권한을 확인하세요.')
+            return
+        }
 
-            if (confirmTarget.value) {
-                confirmMessage.value = text
-            } else {
-                showMessage(text, 'error')
-            }
+        const text = errorText(error, '입력값과 권한을 확인하세요.')
+        if (confirmTarget.value) {
+            confirmMessage.value = text
+        } else {
+            showMessage(text, 'error')
         }
     } finally {
         busy.value = false

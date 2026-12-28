@@ -1,10 +1,11 @@
 <script setup>
-import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import MemberForm from '../components/MemberForm.vue'
 import AppNotice from '../components/AppNotice.vue'
-import { getMember, updateMember } from '../api/memberApi'
+import { updateMember } from '../api/memberApi'
+import { useMemberDetail } from '../composables/useMemberDetail'
+import { useMemberSave } from '../composables/useMemberSave'
 import { useWorkspace } from '../stores/workspace'
 
 // 1. Router 및 상태
@@ -12,55 +13,14 @@ const route = useRoute()
 const router = useRouter()
 const workspace = useWorkspace()
 
-const member = ref(null)
-const loading = ref(true)
-const saving = ref(false)
-const notFound = ref(false)
-const errorMessage = ref('')
-
 // 2. 기존 회원 정보 조회
-async function loadMember() {
-    loading.value = true
-    member.value = null
-    notFound.value = false
-    errorMessage.value = ''
-
-    try {
-        const response = await getMember(route.params.id)
-        member.value = response.data
-    } catch (error) {
-        if (error.response?.status === 404) {
-            notFound.value = true
-        } else {
-            errorMessage.value = '회원 정보를 불러오지 못했습니다.'
-        }
-    } finally {
-        loading.value = false
-    }
-}
+const { member, loading, notFound, errorMessage: loadError } = useMemberDetail(route.params.id)
 
 // 3. 회원 수정
-async function saveMember(form) {
-    if (saving.value) return
-
-    saving.value = true
-    errorMessage.value = ''
-
-    try {
-        await updateMember(route.params.id, form)
-        router.push('/members/' + route.params.id)
-    } catch (error) {
-        const detail = error.response?.data?.detail
-
-        errorMessage.value = typeof detail === 'string'
-            ? detail
-            : '입력한 회원 정보를 확인하세요.'
-    } finally {
-        saving.value = false
-    }
-}
-
-onMounted(loadMember)
+const { saving, errorMessage: saveError, conflict, saveMember } = useMemberSave(
+    form => updateMember(route.params.id, { ...form, version: member.value.version }),
+    '/members/' + route.params.id
+)
 </script>
 
 <template>
@@ -81,6 +41,14 @@ onMounted(loadMember)
             :saving="saving" submit-text="수정" @submit="saveMember"
             @cancel="router.push('/members/' + route.params.id)" />
 
-        <AppNotice :message="errorMessage" severity="error" />
+        <AppNotice :message="loadError || saveError" severity="error" />
+
+        <!-- 충돌 시 작성 중인 값을 유지하고 사용자가 선택한 경우에만 다시 조회 -->
+        <div v-if="conflict" class="surface-panel">
+            <p>최신 정보를 불러오면 현재 입력한 내용이 사라집니다. 필요한 내용을 먼저 복사해 주세요.</p>
+            <div class="action-row">
+                <Button type="button" label="최신 정보 불러오기" @click="router.go(0)" />
+            </div>
+        </div>
     </section>
 </template>

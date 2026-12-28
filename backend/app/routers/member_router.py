@@ -5,6 +5,7 @@ from app.models.member import (
     MemberRequest,
     MemberUpdateRequest,
     MemberResponse,
+    MemberDetailResponse,
     MemberStatusRequest
 )
 from app.services import member_service as service
@@ -20,7 +21,7 @@ def get_members(active: bool = True, user=Depends(current_user), db=DB):
 
 
 # 2. 회원 상세 조회
-@router.get("/{member_id}", response_model=MemberResponse)
+@router.get("/{member_id}", response_model=MemberDetailResponse)
 def get_member(member_id: int, user=Depends(current_user), db=DB):
     return service.get_member(db, user.org_id, member_id)
 

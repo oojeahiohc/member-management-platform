@@ -1,9 +1,8 @@
 <script setup>
-import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import AppNotice from '../components/AppNotice.vue'
-import { getMember } from '../api/memberApi'
+import { useMemberDetail } from '../composables/useMemberDetail'
 import { useWorkspace } from '../stores/workspace'
 
 // 1. Router 및 상태
@@ -11,33 +10,8 @@ const route = useRoute()
 const router = useRouter()
 const workspace = useWorkspace()
 
-const member = ref(null)
-const loading = ref(true)
-const errorMessage = ref('')
-const notFound = ref(false)
-
 // 2. 회원 상세 조회
-async function loadMember() {
-    loading.value = true
-    member.value = null
-    errorMessage.value = ''
-    notFound.value = false
-
-    try {
-        const response = await getMember(route.params.id)
-        member.value = response.data
-    } catch (error) {
-        if (error.response?.status === 404) {
-            notFound.value = true
-        } else {
-            errorMessage.value = '회원 정보를 불러오지 못했습니다.'
-        }
-    } finally {
-        loading.value = false
-    }
-}
-
-onMounted(loadMember)
+const { member, loading, notFound, errorMessage } = useMemberDetail(route.params.id)
 </script>
 
 <template>

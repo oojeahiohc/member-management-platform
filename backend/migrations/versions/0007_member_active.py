@@ -1,6 +1,8 @@
 from alembic import op
 import sqlalchemy as sa
 
+from migrations.member_batch import alter_member
+
 revision = "0007"
 down_revision = "0006"
 branch_labels = None
@@ -20,7 +22,8 @@ def upgrade():
     )
 
     # 이후 기본값은 ORM에서 관리
-    op.alter_column("member", "active", server_default=None)
+    with alter_member() as batch:
+        batch.alter_column("active", server_default=None)
 
 
 def downgrade():
