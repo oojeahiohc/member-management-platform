@@ -18,6 +18,12 @@ import './styles/dashboard.css'
 createApp(App)
     .use(createPinia())
     .use(PrimeVue, {
+        locale: {
+            aria: { close: '닫기' },
+            emptyMessage: '선택 가능한 항목이 없습니다.',
+            selectionMessage: '{0}개 선택',
+            emptySelectionMessage: '선택한 항목 없음'
+        },
         theme: {
             preset: MemberlyPreset,
             options: {

@@ -63,7 +63,11 @@ function openDialog(mode) {
 
 // 4. 조직 생성
 async function create() {
-    if (busy.value || !name.value.trim()) return
+    if (busy.value) return
+    if (!name.value.trim()) {
+        dialogMessage.value = '조직명을 입력하세요.'
+        return
+    }
 
     busy.value = true
     dialogMessage.value = ''
@@ -176,7 +180,7 @@ onMounted(() => refresh())
             message="조직 접근 권한과 연결 상태를 확인하세요." severity="warning" />
 
         <AppNotice :message="message" :severity="severity" />
-        <p v-if="busy && !loaded">조직 목록을 불러오는 중입니다.</p>
+        <p v-if="busy && !loaded" role="status">조직 목록을 불러오는 중입니다.</p>
         <p v-else-if="loaded && !spaces.length">조직을 만들거나 관리자에게 초대를 요청하세요.</p>
 
         <!-- CSS: 화면 너비에 따라 Card 열 개수 변경 -->
@@ -184,8 +188,10 @@ onMounted(() => refresh())
             <article v-for="space in spaces" :key="space.id" class="surface-panel space-card">
                 <div class="space-card__title">
                     <h2>{{ space.name }}</h2>
-                    <Button v-if="space.accepted" type="button" label="입장" :disabled="busy" @click="enter(space)" />
-                    <Button v-else type="button" label="초대 수락" :disabled="busy" @click="accept(space)" />
+                    <Button v-if="space.accepted" type="button" label="입장" :aria-label="space.name + ' ' + space.id + '번 입장'"
+                        :disabled="busy" @click="enter(space)" />
+                    <Button v-else type="button" label="초대 수락" :aria-label="space.name + ' ' + space.id + '번 초대 수락'"
+                        :disabled="busy" @click="accept(space)" />
                 </div>
 
                 <!-- CSS: 상태별 배경색 20% 및 Border -->
@@ -204,6 +210,8 @@ onMounted(() => refresh())
             <div v-if="dialogMode === 'create'" class="form-field">
                 <label class="form-field__label" for="space-name">조직명</label>
                 <InputText id="space-name" v-model="name" fluid maxlength="80" placeholder="조직 이름을 입력해 주세요."
+                    autofocus @input="dialogMessage = ''" :aria-invalid="dialogMessage && !name.trim() ? true : undefined"
+                    :aria-describedby="dialogMessage ? 'space-error' : undefined"
                     :disabled="busy" required />
             </div>
 
@@ -211,21 +219,23 @@ onMounted(() => refresh())
                 <div class="form-field">
                     <label class="form-field__label" for="current-password">현재 비밀번호</label>
                     <InputText id="current-password" v-model="current" type="password" fluid
-                        autocomplete="current-password" :disabled="busy" required />
+                        autocomplete="current-password" autofocus :disabled="busy" required />
                 </div>
                 <div class="form-field">
                     <label class="form-field__label" for="new-password">새 비밀번호</label>
                     <InputText id="new-password" v-model="next" type="password" fluid minlength="15" maxlength="128"
-                        autocomplete="new-password" :disabled="busy" required />
+                        autocomplete="new-password" aria-describedby="new-password-help" :disabled="busy" required />
+                    <p id="new-password-help" class="form-note">15~128자를 입력하세요.</p>
                 </div>
                 <p class="dialog-copy">비밀번호 변경 후 다시 로그인해야 합니다.</p>
             </template>
 
-            <AppNotice :message="dialogMessage" severity="error" />
+            <AppNotice id="space-error" :message="dialogMessage" severity="error" />
 
             <div class="dialog-actions">
                 <Button type="button" label="취소" severity="secondary" :disabled="busy" @click="dialogOpen = false" />
-                <Button type="submit" :label="dialogMode === 'create' ? '생성' : '변경'" :loading="busy" :disabled="busy" />
+                <Button type="submit" :label="dialogMode === 'create' ? '생성' : '변경'"
+                    :loading="busy" :aria-busy="busy" :disabled="busy" />
             </div>
         </form>
     </Dialog>

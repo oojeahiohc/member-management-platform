@@ -1,4 +1,5 @@
 <script setup>
+import { onUnmounted } from 'vue'
 import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import AppNotice from './AppNotice.vue'
@@ -15,6 +16,12 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['confirm', 'cancel'])
+
+// v-if로 Dialog가 즉시 제거되어도 호출한 버튼으로 돌아간다.
+const trigger = document.activeElement
+onUnmounted(() => {
+    if (trigger?.isConnected) trigger.focus()
+})
 
 // 2. 요청 중 Dialog 닫기 방지
 function cancel() {
@@ -45,7 +52,7 @@ function confirm() {
                 <Button type="button" label="취소" severity="secondary"
                     :disabled="busy" autofocus @click="cancel" />
                 <Button type="button" :label="confirmText" :severity="severity"
-                    :loading="busy" :disabled="busy" @click="confirm" />
+                    :loading="busy" :aria-busy="busy" :disabled="busy" @click="confirm" />
             </div>
         </div>
     </Dialog>

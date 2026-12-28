@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 // PrimeVue Component
@@ -76,6 +76,10 @@ async function submit() {
 }
 
 // 3. 로그인 및 회원가입 화면 전환
+watch(signupMode, signup => {
+    document.title = (signup ? '회원가입' : '로그인') + ' | Memberly'
+})
+
 function toggleMode() {
     signupMode.value = !signupMode.value
     password.value = ''
@@ -103,9 +107,9 @@ function toggleMode() {
                         <!-- CSS: 회원가입 제목 및 안내 문구 -->
                         <h2 class="login-signup-heading">회원가입</h2>
                         <p class="login-signup-note">
-                            아이디: 영문 소문자로 시작, 숫자, 밑줄 3~40자
+                            <span id="username-help">아이디는 영문 소문자로 시작하며 영문 소문자, 숫자, 밑줄로 3~40자를 입력하세요.</span>
                             <br>
-                            비밀번호: 15~128자
+                            <span id="password-help">비밀번호는 15~128자를 입력하세요.</span>
                         </p>
                     </template>
 
@@ -115,6 +119,7 @@ function toggleMode() {
                         <label class="form-field__label" for="username">아이디</label>
                         <!-- PrimeVue Style: fluid로 부모 영역의 전체 너비 사용 -->
                         <InputText id="username" v-model.trim="username" fluid
+                            :aria-describedby="signupMode ? 'username-help' : undefined"
                             autocomplete="username" placeholder="아이디를 입력해 주세요."
                             :pattern="signupMode ? '[a-z][a-z0-9_]{2,39}' : undefined" :disabled="busy" required />
                     </div>
@@ -124,6 +129,7 @@ function toggleMode() {
                         <label class="form-field__label" for="password">비밀번호</label>
                         <!-- PrimeVue Style: fluid로 부모 영역의 전체 너비 사용 -->
                         <InputText id="password" v-model="password" type="password" fluid
+                            :aria-describedby="signupMode ? 'password-help' : undefined"
                             placeholder="비밀번호를 입력해 주세요." :minlength="signupMode ? 15 : undefined"
                             :maxlength="signupMode ? 128 : undefined"
                             :autocomplete="signupMode ? 'new-password' : 'current-password'" :disabled="busy" required />
@@ -133,10 +139,8 @@ function toggleMode() {
                 <!-- CSS: Button 및 안내 메시지 사이의 간격 -->
                 <div class="login-actions">
                     <!-- CSS: Submit Button 디자인 -->
-                    <!-- PrimeVue Style: loadingIcon으로 요청 진행 중 표시할 Icon 지정 -->
                     <Button class="login-submit" type="submit" :loading="busy" :aria-busy="busy"
-                        loadingIcon="pi pi-spinner pi-spin"
-                        :label="busy ? 'Loading...' : signupMode ? '가입하기' : '로그인'" />
+                        :label="busy ? '처리 중' : signupMode ? '가입하기' : '로그인'" />
 
                     <!-- CSS: 화면 전환 안내 문구의 배치 및 디자인 -->
                     <p class="login-switch">

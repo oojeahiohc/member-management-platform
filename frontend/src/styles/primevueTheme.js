@@ -26,8 +26,8 @@ export default definePreset(Aura, {
                 primary: {
                     color: 'var(--color-brand-primary)',
                     hoverColor: 'var(--color-brand-primary-hover)',
-                    activeColor: 'var(--color-brand-primary-hover)',
-                    contrastColor: 'var(--color-background-default)'
+                    activeColor: 'var(--color-brand-primary-active)',
+                    contrastColor: 'var(--color-background-surface)'
                 },
                 text: {
                     color: 'var(--color-text-primary)',
@@ -44,10 +44,10 @@ export default definePreset(Aura, {
                     disabledColor: 'var(--color-text-strong)',
                     placeholderColor: 'var(--color-text-secondary)',
                     invalidPlaceholderColor: 'var(--color-text-secondary)',
-                    borderColor: 'var(--color-border-default)',
-                    hoverBorderColor: 'var(--color-border-default)',
+                    borderColor: 'var(--color-border-control)',
+                    hoverBorderColor: 'var(--color-brand-primary)',
                     focusBorderColor: 'var(--color-brand-primary)',
-                    invalidBorderColor: 'var(--color-status-error)',
+                    invalidBorderColor: 'var(--color-text-error)',
                     shadow: 'none'
                 }
             }
@@ -68,25 +68,31 @@ export default definePreset(Aura, {
                     root: {
                         secondary: {
                             background: 'var(--color-brand-secondary)',
-                            hoverBackground: 'var(--color-brand-secondary)',
-                            activeBackground: 'var(--color-brand-secondary)',
+                            hoverBackground: 'var(--color-brand-secondary-hover)',
+                            activeBackground: 'var(--color-brand-secondary-active)',
+                            borderColor: 'var(--color-brand-secondary)',
+                            hoverBorderColor: 'var(--color-brand-secondary-hover)',
+                            activeBorderColor: 'var(--color-brand-secondary-active)',
                             color: 'var(--color-text-primary)',
                             hoverColor: 'var(--color-text-primary)',
                             activeColor: 'var(--color-text-primary)'
                         },
                         danger: {
                             background: 'var(--color-status-error)',
-                            hoverBackground: 'var(--color-status-error)',
-                            activeBackground: 'var(--color-status-error)',
+                            hoverBackground: 'var(--color-danger-hover)',
+                            activeBackground: 'var(--color-danger-active)',
+                            borderColor: 'var(--color-status-error)',
+                            hoverBorderColor: 'var(--color-danger-hover)',
+                            activeBorderColor: 'var(--color-danger-active)',
                             color: 'var(--color-text-primary)',
                             hoverColor: 'var(--color-text-primary)',
                             activeColor: 'var(--color-text-primary)'
                         }
                     },
                     link: {
-                        color: 'var(--color-brand-secondary)',
-                        hoverColor: 'var(--color-brand-secondary)',
-                        activeColor: 'var(--color-brand-secondary)'
+                        color: 'var(--color-brand-primary-hover)',
+                        hoverColor: 'var(--color-brand-primary-active)',
+                        activeColor: 'var(--color-brand-primary-active)'
                     }
                 }
             }
@@ -102,12 +108,12 @@ export default definePreset(Aura, {
                 light: {
                     success: {
                         simple: {
-                            color: 'var(--color-status-success)'
+                            color: 'var(--color-text-success)'
                         }
                     },
                     error: {
                         simple: {
-                            color: 'var(--color-status-error)'
+                            color: 'var(--color-text-error)'
                         }
                     }
                 }

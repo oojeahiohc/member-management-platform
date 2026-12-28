@@ -216,6 +216,7 @@ onMounted(() => run())
 
                     <Button type="button" severity="secondary"
                         :label="user.accepted ? '권한 회수' : '초대 취소'"
+                        :aria-label="user.username + (user.accepted ? ' 권한 회수' : ' 초대 취소')"
                         :disabled="busy" @click="selectStaff(user)" />
                 </article>
             </div>

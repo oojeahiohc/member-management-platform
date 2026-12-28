@@ -3,7 +3,7 @@
     width: 100%;
     min-width: 0;
     padding: var(--space-2);
-    border: 1px solid var(--color-border-default);
+    border: 1px solid var(--color-border-control);
     border-radius: var(--control-radius);
     background-color: var(--color-background-surface);
     color: var(--color-text-primary);
@@ -12,15 +12,19 @@
     line-height: var(--line-height);
 }
 
+.native-control:enabled:hover,
 .native-control:enabled:focus {
     border-color: var(--color-brand-primary);
+}
+
+.native-control:enabled:focus {
     outline: 1px solid var(--color-brand-primary);
     outline-offset: 0;
 }
 
-.native-control:enabled:user-invalid {
-    border-color: var(--color-status-error);
-    outline-color: var(--color-status-error);
+.native-control:enabled:is(:user-invalid, [aria-invalid="true"]) {
+    border-color: var(--color-text-error);
+    outline-color: var(--color-text-error);
 }
 
 .native-control:disabled {
@@ -54,6 +58,8 @@ textarea.native-control {
 
 .form-section legend,
 .panel-heading {
+    min-width: 0;
+    overflow-wrap: anywhere;
     margin: 0;
     font-size: var(--font-size-h3);
     font-weight: var(--font-weight-semibold);
@@ -65,6 +71,8 @@ textarea.native-control {
 }
 
 .form-note {
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--color-text-secondary);
     font-size: var(--font-size-caption);
@@ -92,6 +100,7 @@ textarea.native-control {
 
 /* 4. 상태 안내 메시지 */
 .app-notice {
+    word-break: keep-all;
     --notice-color: var(--color-status-info);
     margin: 0;
     padding: var(--space-2) var(--space-3);

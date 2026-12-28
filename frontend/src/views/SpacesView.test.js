@@ -36,6 +36,19 @@ async function mountInvitation() {
 
 const invitation = { id: 7, name: '테스트', role: 'viewer', accepted: false }
 
+it('조직명이 공백이면 생성 요청 없이 입력란에 오류를 연결한다', async () => {
+    vi.spyOn(http, 'get').mockResolvedValue({ data: [] })
+    const post = vi.spyOn(http, 'post').mockResolvedValue({})
+    const wrapper = await mountSpaces()
+    await wrapper.get('.page-heading button').trigger('click')
+    await wrapper.get('#space-name').setValue('   ')
+    await wrapper.get('form').trigger('submit')
+
+    expect(post).not.toHaveBeenCalled()
+    expect(wrapper.get('#space-name').attributes('aria-describedby')).toBe('space-error')
+    expect(wrapper.get('#space-error').text()).toBe('조직명을 입력하세요.')
+})
+
 async function createSpace() {
     const wrapper = await mountSpaces()
     await wrapper.get('.page-heading button').trigger('click')

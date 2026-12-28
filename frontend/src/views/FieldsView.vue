@@ -203,7 +203,7 @@ async function archive() {
                         </div>
                     </div>
 
-                    <Button type="button" label="수정" severity="secondary"
+                    <Button type="button" label="수정" severity="secondary" :aria-label="field.label + ' 항목 수정'"
                         :disabled="busy" @click="edit(field)" />
                 </article>
             </div>
@@ -219,7 +219,9 @@ async function archive() {
             <div class="form-field">
                 <label class="form-field__label" for="field-label">항목명</label>
                 <input id="field-label" class="native-control" v-model.trim="draft.label"
-                    maxlength="50" :disabled="busy" required>
+                    maxlength="50" :disabled="busy" required autofocus @input="dialogMessage = ''"
+                    :aria-invalid="dialogMessage && !draft.label.trim() ? true : undefined"
+                    :aria-describedby="dialogMessage && !draft.label.trim() ? 'field-error' : undefined">
             </div>
 
             <div class="form-field">
@@ -237,8 +239,10 @@ async function archive() {
             <div v-if="draft.kind === 'choice'" class="form-field">
                 <label class="form-field__label" for="field-options">선택지</label>
                 <textarea id="field-options" class="native-control" v-model="choices"
-                    rows="4" :disabled="busy" required></textarea>
-                <p class="form-note">한 줄에 하나씩 입력하세요.</p>
+                    rows="4" :disabled="busy" required @input="dialogMessage = ''"
+                    :aria-invalid="dialogMessage && !choices.trim() ? true : undefined"
+                    :aria-describedby="dialogMessage && !choices.trim() ? 'options-help field-error' : 'options-help'"></textarea>
+                <p id="options-help" class="form-note">한 줄에 하나씩 입력하세요.</p>
             </div>
 
             <div class="form-field">
@@ -269,17 +273,17 @@ async function archive() {
                 <p class="form-note">선택하지 않으면 통계 화면에 표시하지 않습니다.</p>
             </fieldset>
 
-            <AppNotice :message="dialogMessage" severity="error" />
+            <AppNotice id="field-error" :message="dialogMessage" severity="error" />
 
             <div class="dialog-actions">
                 <Button v-if="id !== null" class="dialog-destructive" type="button"
-                    label="보관" severity="secondary"
+                    label="보관" severity="danger" outlined
                     :disabled="busy" @click="openArchive" />
 
                 <Button type="button" label="취소" severity="secondary"
                     :disabled="busy" @click="dialogOpen = false" />
 
-                <Button type="submit" label="저장" :loading="busy" :disabled="busy" />
+                <Button type="submit" label="저장" :loading="busy" :aria-busy="busy" :disabled="busy" />
             </div>
         </form>
     </Dialog>

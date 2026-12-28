@@ -57,10 +57,13 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: var(--space-2);
-    padding-block: var(--space-3);
+    padding-block: var(--space-1);
 }
 
 .app-nav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     color: var(--color-text-primary);
     font-size: var(--font-size-caption);
     text-decoration: none;
@@ -68,6 +71,9 @@
 }
 
 .app-nav__link--active {
+    text-decoration: underline;
+    text-underline-offset: var(--space-2);
+    text-decoration-thickness: 2px;
     color: var(--color-brand-primary);
     font-weight: var(--font-weight-semibold);
 }
@@ -100,10 +106,30 @@
 .organization-select {
     width: min(100%, 240px);
     --p-select-background: var(--organization-selected-background);
-    --p-select-border-color: var(--color-brand-secondary);
-    --p-select-hover-border-color: var(--color-brand-secondary);
-    --p-select-focus-border-color: var(--color-brand-secondary);
-    --p-select-focus-ring-color: color-mix(in srgb, var(--color-brand-secondary) 55%, var(--color-text-primary));
+    --p-select-border-color: color-mix(in srgb, var(--color-brand-secondary) 50%, var(--color-text-primary));
+    --p-select-hover-border-color: var(--color-brand-primary);
+    --p-select-focus-border-color: var(--color-brand-primary);
+}
+
+/* 긴 조직명과 검색 항목명은 목록 안에서 줄 바꿈 */
+.p-select-overlay {
+    max-width: calc(100% - 2 * var(--page-padding-x));
+    --p-select-option-selected-background: var(--color-background-default);
+    --p-select-option-selected-color: var(--color-brand-primary-hover);
+    --p-select-option-selected-focus-background: var(--color-background-default);
+    --p-select-option-selected-focus-color: var(--color-brand-primary-active);
+}
+
+.p-select-overlay .p-select-option[data-p-focused="true"] {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: -2px;
+}
+
+.p-select-overlay .p-select-option,
+.p-select-overlay .p-select-option-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
 }
 
 /* 선택된 조직의 표시 색상 */
@@ -123,6 +149,8 @@
 
 .page-heading {
     display: flex;
+    min-width: 0;
+    overflow-wrap: anywhere;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
@@ -136,6 +164,7 @@
 
 .surface-panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--component-gap);
     min-width: 0;
     padding: var(--component-padding);
@@ -180,6 +209,7 @@
 
 /* 6. Text Button 및 보조 Button */
 .text-action {
+    min-height: 32px;
     padding: var(--space-1);
     border: 1px solid transparent;
     color: var(--color-text-secondary);
@@ -223,6 +253,10 @@
 }
 
 .text-action:focus-visible,
+.p-button:focus-visible,
+.checkbox-label input:focus-visible,
+.member-results:focus-visible,
+.member-table-wrap:focus-visible,
 .neutral-button:focus-visible,
 .tint-button:focus-visible,
 .app-nav__link:focus-visible,
@@ -288,20 +322,17 @@
     box-shadow: none;
 }
 
-/* 원형 Focus Ring 제거 */
-.app-dialog .p-dialog-close-button:focus {
-    outline: none;
-    box-shadow: none;
-}
-
-/* 키보드 Focus는 배경색으로 구분 */
+/* 키보드 Focus는 배경색과 외곽선으로 구분 */
 .app-dialog .p-dialog-close-button:enabled:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
     background-color: color-mix(in srgb, var(--color-brand-secondary) 30%, var(--color-background-surface));
     color: var(--color-text-primary);
 }
 
 .dialog-form {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--component-gap);
 }
 
@@ -369,6 +400,7 @@
 }
 
 .checkbox-label {
+    min-height: 32px;
     display: flex;
     align-items: center;
     gap: var(--space-1);
@@ -382,4 +414,21 @@
 /* Dialog에서 보관 Button을 왼쪽에 배치 */
 .dialog-destructive {
     margin-right: auto;
+    --p-button-outlined-danger-color: var(--color-text-error);
+    --p-button-outlined-danger-border-color: var(--color-text-error);
+}
+
+@media (max-width: 767px) {
+    .dialog-actions .p-button {
+        padding-inline: var(--space-3);
+    }
+
+    .text-action,
+    .checkbox-label {
+        min-height: 44px;
+    }
+
+    .settings-item > .p-button {
+        margin-inline-start: auto;
+    }
 }
