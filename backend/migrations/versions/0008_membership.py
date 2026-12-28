@@ -18,7 +18,8 @@ def upgrade():
         )
     )
 
-    op.alter_column("organization", "archived", server_default=None)
+    with op.batch_alter_table("organization") as batch:
+        batch.alter_column("archived", server_default=None)
 
     # 2. 조직 소속 Table 생성
     op.create_table(
@@ -48,8 +49,9 @@ def upgrade():
     """)
 
     # 4. Account의 기존 소속 정보 제거
-    op.drop_column("account", "org_id")
-    op.drop_column("account", "role")
+    with op.batch_alter_table("account") as batch:
+        batch.drop_column("org_id")
+        batch.drop_column("role")
 
 
 def downgrade():

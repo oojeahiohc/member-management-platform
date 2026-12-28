@@ -20,7 +20,6 @@ export const useMemberStore = defineStore('member', () => {
     })
 
     // 3. 활성화 상태별 회원 목록 조회
-    // 활성화 상태별 회원 목록 조회
     async function loadMembers(active = activeFilter.value) {
         activeFilter.value = active
 

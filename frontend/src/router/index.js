@@ -2,18 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 import { useWorkspace } from '../stores/workspace'
 import { getCurrentUser } from '../api/authApi'
-import LoginView from '../views/LoginView.vue'
-import SpacesView from '../views/SpacesView.vue'
-import StaffView from '../views/StaffView.vue'
-import MemberListView from '../views/MemberListView.vue'
-import MemberCreateView from '../views/MemberCreateView.vue'
-import MemberDetailView from '../views/MemberDetailView.vue'
-import MemberEditView from '../views/MemberEditView.vue'
-import NotFoundView from '../views/NotFoundView.vue'
-import FieldsView from '../views/FieldsView.vue'
-import DashboardView from '../views/DashboardView.vue'
 
 // 1. Router 설정
+// 각 화면은 해당 경로에 처음 접근할 때 불러옵니다.
 const router = createRouter({
     history: createWebHistory(),
 
@@ -24,56 +15,51 @@ const router = createRouter({
         },
         {
             path: '/login',
-            component: LoginView
+            component: () => import('../views/LoginView.vue')
         },
         {
             path: '/spaces',
-            component: SpacesView
+            component: () => import('../views/SpacesView.vue')
         },
         {
             path: '/staff',
-            component: StaffView,
+            component: () => import('../views/StaffView.vue'),
             meta: { requiresOrganization: true, owner: true }
         },
         {
             path: '/members',
-            component: MemberListView,
+            component: () => import('../views/MemberListView.vue'),
             meta: { requiresOrganization: true }
         },
         {
             path: '/members/new',
-            component: MemberCreateView,
+            component: () => import('../views/MemberCreateView.vue'),
             meta: { requiresOrganization: true, owner: true }
         },
         {
             path: '/members/:id',
-            component: MemberDetailView,
+            component: () => import('../views/MemberDetailView.vue'),
             meta: { requiresOrganization: true }
         },
         {
             path: '/members/:id/edit',
-            component: MemberEditView,
+            component: () => import('../views/MemberEditView.vue'),
             meta: { requiresOrganization: true, owner: true }
         },
         {
             path: '/fields',
-            component: FieldsView,
-            meta: {
-                requiresOrganization: true,
-                owner: true
-            }
+            component: () => import('../views/FieldsView.vue'),
+            meta: { requiresOrganization: true, owner: true }
         },
         {
             path: '/:pathMatch(.*)*',
-            component: NotFoundView
-        }, {
-            path: '/dashboard',
-            component: DashboardView, 
-            meta: { 
-                requiresOrganization: true 
-            }
+            component: () => import('../views/NotFoundView.vue')
         },
-
+        {
+            path: '/dashboard',
+            component: () => import('../views/DashboardView.vue'),
+            meta: { requiresOrganization: true }
+        }
     ]
 })
 

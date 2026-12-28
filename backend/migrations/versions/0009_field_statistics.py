@@ -38,7 +38,8 @@ def upgrade():
     )
 
     # 3. 이후 신규 항목의 초기값은 ORM에서 관리
-    op.alter_column("custom_field", "statistics", server_default=None)
+    with op.batch_alter_table("custom_field") as batch:
+        batch.alter_column("statistics", server_default=None)
 
 
 def downgrade():

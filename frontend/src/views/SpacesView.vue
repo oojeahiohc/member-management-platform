@@ -8,6 +8,7 @@ import Dialog from 'primevue/dialog'
 import http from '../api/http'
 import { changePassword } from '../api/authApi'
 import { useAuthStore } from '../stores/authStore'
+import { errorText } from '../utils/apiError'
 
 // 1. 화면 상태
 const auth = useAuthStore()
@@ -19,31 +20,26 @@ const current = ref('')
 const next = ref('')
 
 const message = ref('')
+const severity = ref('error')
 const dialogMessage = ref('')
 const busy = ref(false)
 const loaded = ref(false)
 const dialogOpen = ref(false)
 const dialogMode = ref('create')
 
-function errorText(error, fallback) {
-    const detail = error.response?.data?.detail
-    return typeof detail === 'string' ? detail : fallback
-}
-
 // 2. 조직 목록 조회 및 변경 요청
-async function refresh(task) {
+async function refresh(warning = '') {
     if (busy.value) return
 
     busy.value = true
     message.value = ''
 
     try {
-        if (task) await task()
-
         spaces.value = (await http.get('/spaces')).data
         loaded.value = true
     } catch (error) {
-        message.value = errorText(error, '요청을 처리하지 못했습니다.')
+        severity.value = warning ? 'warning' : 'error'
+        message.value = warning || errorText(error, '요청을 처리하지 못했습니다.')
     } finally {
         busy.value = false
     }
@@ -73,10 +69,12 @@ async function create() {
     dialogMessage.value = ''
 
     try {
-        await http.post('/spaces', {
+        const { data } = await http.post('/spaces', {
             name: name.value.trim()
         })
 
+        // 목록 갱신이 실패해도 생성이 완료된 조직은 화면에 유지
+        spaces.value.push({ ...data, role: 'owner', accepted: true })
         dialogOpen.value = false
     } catch (error) {
         dialogMessage.value = errorText(error, '조직을 생성하지 못했습니다.')
@@ -86,7 +84,7 @@ async function create() {
     }
 
     // 생성 성공과 목록 조회 실패를 구분
-    await refresh()
+    await refresh('조직을 생성했지만 조직 목록을 갱신하지 못했습니다. 새로 고침을 눌러 주세요.')
 }
 
 // 5. 조직 입장 및 초대 수락
@@ -97,8 +95,25 @@ function enter(space) {
     location.replace('/members')
 }
 
-function accept(id) {
-    refresh(() => http.post('/spaces/' + id + '/accept'))
+async function accept(space) {
+    if (busy.value || space.accepted) return
+
+    busy.value = true
+    message.value = ''
+
+    try {
+        await http.post('/spaces/' + space.id + '/accept')
+        // 목록 갱신이 실패해도 수락이 완료된 초대는 다시 표시하지 않음
+        space.accepted = true
+    } catch (error) {
+        severity.value = 'error'
+        message.value = errorText(error, '초대를 수락하지 못했습니다.')
+        return
+    } finally {
+        busy.value = false
+    }
+
+    await refresh('초대를 수락했지만 조직 목록을 갱신하지 못했습니다. 새로 고침을 눌러 주세요.')
 }
 
 // 6. 비밀번호 변경
@@ -160,7 +175,7 @@ onMounted(() => refresh())
         <AppNotice v-if="route.query.organizationUnavailable === '1'"
             message="조직 접근 권한과 연결 상태를 확인하세요." severity="warning" />
 
-        <AppNotice :message="message" severity="error" />
+        <AppNotice :message="message" :severity="severity" />
         <p v-if="busy && !loaded">조직 목록을 불러오는 중입니다.</p>
         <p v-else-if="loaded && !spaces.length">조직을 만들거나 관리자에게 초대를 요청하세요.</p>
 
@@ -170,7 +185,7 @@ onMounted(() => refresh())
                 <div class="space-card__title">
                     <h2>{{ space.name }}</h2>
                     <Button v-if="space.accepted" type="button" label="입장" :disabled="busy" @click="enter(space)" />
-                    <Button v-else type="button" label="초대 수락" :disabled="busy" @click="accept(space.id)" />
+                    <Button v-else type="button" label="초대 수락" :disabled="busy" @click="accept(space)" />
                 </div>
 
                 <!-- CSS: 상태별 배경색 20% 및 Border -->

@@ -26,9 +26,10 @@ ALLOWED_STATISTICS = {
 
 
 def validate_statistics(kind, statistics):
+    selected = set(statistics)
     if (
-        len(set(statistics)) != len(statistics)
-        or not set(statistics).issubset(ALLOWED_STATISTICS[kind])
+        len(selected) != len(statistics)
+        or not selected.issubset(ALLOWED_STATISTICS[kind])
     ):
         raise HTTPException(422, "자료형에 맞는 중복 없는 통계 방식을 선택하세요.")
 
@@ -105,7 +106,7 @@ def save(db, row, spec):
     validate_statistics(spec.kind, statistics)
 
     # 검증된 설정값을 ORM 객체에 반영
-    for key, value in spec.model_dump(exclude={"statistics"}).items():
+    for key, value in spec.model_dump(exclude={"options", "statistics"}).items():
         setattr(row, key, value)
 
     row.options = options

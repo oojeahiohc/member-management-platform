@@ -7,11 +7,13 @@ import AppNotice from '../components/AppNotice.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import http from '../api/http'
 import { useWorkspace } from '../stores/workspace'
+import { errorText } from '../utils/apiError'
 
 // 1. Workspace 및 화면 상태
 const workspace = useWorkspace()
 
 const id = ref(null)
+const savedLabel = ref('')
 const draft = ref({})
 const choices = ref('')
 
@@ -50,16 +52,12 @@ function showMessage(text, type) {
     severity.value = type
 }
 
-function errorText(error, fallback) {
-    const detail = error.response?.data?.detail
-    return typeof detail === 'string' ? detail : fallback
-}
-
 // 2. 항목 등록 및 수정 Dialog
 function edit(field) {
     if (busy.value) return
 
     id.value = field?.id ?? null
+    savedLabel.value = field?.label ?? ''
 
     const nextPosition = Math.min(
         9999,
@@ -67,7 +65,7 @@ function edit(field) {
     )
 
     draft.value = {
-        label: field?.label ?? '',
+        label: savedLabel.value,
         kind: field?.kind ?? 'text',
         visible: field?.visible ?? true,
         required: field?.required ?? false,
@@ -288,7 +286,7 @@ async function archive() {
 
     <!-- 항목 보관 확인 -->
     <ConfirmDialog v-if="archiveOpen" title="항목 보관"
-        :message="draft.label + ' 항목을 보관하시겠습니까?'"
+        :message="savedLabel + ' 항목을 보관하시겠습니까?'"
         description="기존 회원 입력값은 유지됩니다."
         confirm-text="보관" :busy="busy" :error-message="archiveMessage"
         @cancel="cancelArchive" @confirm="archive" />
