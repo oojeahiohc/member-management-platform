@@ -1,51 +1,53 @@
 <script setup>
-// 1. Props 및 Emit 선언
+import MemberActions from './MemberActions.vue'
 
-// 부모에게 전달받을 회원 목록
+// 부모 Component로부터 회원 목록과 표시할 항목 전달
 defineProps({
-    members: {
-        type: Array,
-        required: true
-    }
+    members: { type: Array, required: true },
+    columns: { type: Array, required: true },
+    owner: { type: Boolean, default: false },
+    changing: { type: Boolean, default: false }
 })
 
-// 부모에게 전달할 수정 및 삭제 이벤트
-const emit = defineEmits(['edit', 'delete'])
+const emit = defineEmits(['status'])
 </script>
-<!-- 2. 회원 목록 Template -->
-<template>
-    <!-- 검색 결과가 없으면 안내 메시지 출력 -->
-    <p v-if="members.length ===0">검색 결과가 없습니다.</p>
 
-    <table v-else>
-        <caption>회원 목록</caption>
-        <thead>
-            <tr>
-                <th scope="col">번호</th>
-                <th scope="col">회원 이름</th>
-                <th scope="col">나이</th>
-                <th scope="col">성별</th>
-                <th scope="col">지역</th>
-                <th scope="col">관리</th>
-            </tr>
-        </thead>
-        <tbody>
-            <!-- Props로 전달받은 회원 목록 반복 출력 -->
-            <tr v-for="member in members" :key="member.id">
-                <td>{{ member.id }}</td>
-                <td>{{ member.name }}</td>
-                <td>{{ member.age }}</td>
-                <td>{{ member.gender }}</td>
-                <td>{{ member.region }}</td>
-                <td>
-                    <!-- 수정 이벤트와 회원 객체를 부모에게 전달 -->
-                    <button type="button" @click="emit('edit', member)">수정</button>
-                </td>
-                <td>
-                    <!-- 삭제 이벤트와 회원 번호를 부모에게 전달 -->
-                    <button type="button" @click="emit('delete', member.id)">삭제</button>
-                </td>
-            </tr>
-        </tbody>
-    </table>
+<template>
+    <!-- CSS: 항목이 많으면 Table 영역만 가로 Scroll -->
+    <div class="member-table-wrap" role="region" tabindex="0" aria-label="회원 목록 Table 영역">
+        <table class="member-table" aria-label="회원 목록">
+            <thead>
+                <tr>
+                    <th scope="col">번호</th>
+                    <th scope="col">이름</th>
+                    <th scope="col">나이</th>
+                    <th scope="col">성별</th>
+                    <th scope="col">지역</th>
+                    <th v-for="field in columns" :key="field.id" scope="col">
+                        {{ field.label }}
+                    </th>
+                    <th v-if="owner" scope="col">관리</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr v-for="member in members" :key="member.member_id">
+                    <td>{{ member.member_id }}</td>
+                    <td>
+                        <RouterLink class="text-link" :to="'/members/' + member.member_id">
+                            {{ member.name }}
+                        </RouterLink>
+                    </td>
+                    <td>{{ member.age }}</td>
+                    <td>{{ member.gender }}</td>
+                    <td>{{ member.region }}</td>
+                    <td v-for="field in columns" :key="field.id">
+                        {{ member.extra?.[field.id] ?? '-' }}
+                    </td>
+                    <td v-if="owner">
+                        <MemberActions :member="member" :changing="changing" @status="emit('status', $event)" />
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
 </template>

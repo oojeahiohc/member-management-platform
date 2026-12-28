@@ -1,34 +1,39 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-
+import Button from 'primevue/button'
 import MemberForm from '../components/MemberForm.vue'
+import AppNotice from '../components/AppNotice.vue'
 import { getMember, updateMember } from '../api/memberApi'
 import { useWorkspace } from '../stores/workspace'
 
-// 1. Route, Router 및 Workspace Store
+// 1. Router 및 상태
 const route = useRoute()
 const router = useRouter()
 const workspace = useWorkspace()
 
 const member = ref(null)
-const loading = ref(false)
+const loading = ref(true)
 const saving = ref(false)
+const notFound = ref(false)
 const errorMessage = ref('')
 
 // 2. 기존 회원 정보 조회
 async function loadMember() {
     loading.value = true
+    member.value = null
+    notFound.value = false
     errorMessage.value = ''
 
     try {
         const response = await getMember(route.params.id)
-
         member.value = response.data
     } catch (error) {
-        console.error(error)
-
-        errorMessage.value = '회원 정보를 불러오지 못했습니다.'
+        if (error.response?.status === 404) {
+            notFound.value = true
+        } else {
+            errorMessage.value = '회원 정보를 불러오지 못했습니다.'
+        }
     } finally {
         loading.value = false
     }
@@ -42,9 +47,7 @@ async function saveMember(form) {
     errorMessage.value = ''
 
     try {
-        // MemberForm에서 수정한 기본 입력값과 extra 전달
         await updateMember(route.params.id, form)
-
         router.push('/members/' + route.params.id)
     } catch (error) {
         const detail = error.response?.data?.detail
@@ -57,21 +60,27 @@ async function saveMember(form) {
     }
 }
 
-// 4. Component Mount 시 회원 정보 조회
 onMounted(loadMember)
 </script>
 
 <template>
-    <section aria-labelledby="member-edit-title">
-        <h2 id="member-edit-title">회원 수정</h2>
-        <p v-if="loading">
-            회원 정보를 불러오는 중입니다.
-        </p>
-        <!-- 기존 회원 정보 및 조직별 사용자 정의 항목 전달 -->
-        <MemberForm v-else-if="member" :member="member" :fields="workspace.fields" :saving="saving" submit-text="수정"
-            @submit="saveMember" />
-        <p v-if="errorMessage" role="alert">
-            {{ errorMessage }}
-        </p>
+    <section class="page-layout" aria-labelledby="member-edit-title">
+        <h1 id="member-edit-title" class="page-title">회원 수정</h1>
+
+        <AppNotice v-if="loading" message="회원 정보를 불러오는 중입니다." />
+
+        <div v-else-if="notFound" class="surface-panel">
+            <AppNotice message="현재 조직에서 회원 정보를 조회할 수 없습니다." severity="warning" />
+            <div class="action-row">
+                <Button type="button" label="회원 목록" severity="secondary" @click="router.push('/members')" />
+                <Button type="button" label="조직 목록" @click="router.push('/spaces')" />
+            </div>
+        </div>
+
+        <MemberForm v-else-if="member" :member="member" :fields="workspace.fields"
+            :saving="saving" submit-text="수정" @submit="saveMember"
+            @cancel="router.push('/members/' + route.params.id)" />
+
+        <AppNotice :message="errorMessage" severity="error" />
     </section>
 </template>

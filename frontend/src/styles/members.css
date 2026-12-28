@@ -1,0 +1,149 @@
+/* 1. 검색 및 정렬 Filter */
+.member-filters {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.member-filter {
+    flex: 1 1 132px;
+    min-width: 0;
+}
+
+.member-filter--search {
+    flex: 2 1 252px;
+}
+
+.member-search-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.member-search-row .p-inputtext {
+    flex: 1 1 132px;
+    min-width: 0;
+    width: auto;
+}
+
+/* 2. Tablet·PC Table */
+.member-table-view {
+    display: none;
+    min-width: 0;
+}
+
+.member-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    border-radius: var(--control-radius);
+}
+
+.member-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-caption);
+    white-space: nowrap;
+}
+
+.member-table th,
+.member-table td {
+    padding: var(--space-2);
+    border-bottom: 1px solid var(--color-border-default);
+    text-align: left;
+}
+
+.member-table th {
+    background-color: var(--color-background-default);
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.member-table tbody tr:nth-child(even) {
+    background-color: color-mix(in srgb, var(--color-background-default) 40%, transparent);
+}
+
+.member-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: var(--font-size-caption);
+}
+
+/* 3. Mobile Card */
+.member-cards {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.member-card {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--space-3);
+    min-width: 0;
+}
+
+.member-card__heading {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+}
+
+.member-card__meta,
+.member-card__fields dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+}
+
+.member-card__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 84px), 1fr));
+    gap: var(--space-2);
+    margin: 0;
+}
+
+.member-card__fields>div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.member-card__fields dd {
+    margin: var(--space-1) 0 0;
+    font-weight: var(--font-weight-medium);
+}
+
+.member-card .member-actions {
+    justify-content: flex-end;
+}
+
+/* 4. Pagination */
+.member-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    font-size: var(--font-size-caption);
+}
+
+.member-pagination p {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+/* 5. Tablet·PC: Card 대신 Table 표시 */
+@media (min-width: 768px) {
+    .member-table-view {
+        display: block;
+    }
+
+    .member-cards {
+        display: none;
+    }
+}

@@ -1,12 +1,12 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-
 import MemberForm from '../components/MemberForm.vue'
+import AppNotice from '../components/AppNotice.vue'
 import { createMember } from '../api/memberApi'
 import { useWorkspace } from '../stores/workspace'
 
-// 1. Router 및 Workspace Store
+// 1. Router 및 상태
 const router = useRouter()
 const workspace = useWorkspace()
 
@@ -21,11 +21,11 @@ async function saveMember(form) {
     errorMessage.value = ''
 
     try {
-        // 기본 입력값과 extra를 함께 전달
         await createMember(form)
         router.push('/members')
     } catch (error) {
         const detail = error.response?.data?.detail
+
         errorMessage.value = typeof detail === 'string'
             ? detail
             : '입력한 회원 정보를 확인하세요.'
@@ -36,12 +36,12 @@ async function saveMember(form) {
 </script>
 
 <template>
-    <section aria-labelledby="member-create-title">
-        <h2 id="member-create-title">회원 등록</h2>
-        <!-- 현재 조직의 사용자 정의 항목 전달 -->
-        <MemberForm :fields="workspace.fields" :saving="saving" submit-text="등록" @submit="saveMember" />
-        <p v-if="errorMessage" role="alert">
-            {{ errorMessage }}
-        </p>
+    <section class="page-layout" aria-labelledby="member-create-title">
+        <h1 id="member-create-title" class="page-title">회원 등록</h1>
+
+        <MemberForm :fields="workspace.fields" :saving="saving" submit-text="등록"
+            @submit="saveMember" @cancel="router.push('/members')" />
+
+        <AppNotice :message="errorMessage" severity="error" />
     </section>
 </template>

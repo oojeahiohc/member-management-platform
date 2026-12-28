@@ -26,4 +26,7 @@ class Field(Base):
     visible: Mapped[bool]
     position: Mapped[int]
 
+    # 조직별로 선택한 통계 방식
+    statistics: Mapped[list[str]] = mapped_column(JSON, default=list)
+
     archived: Mapped[bool] = mapped_column(default=False)

@@ -1,20 +1,64 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { availableStatistics, statisticLabels } from '../utils/fieldStatistics'
+import Button from 'primevue/button'
+import Dialog from 'primevue/dialog'
+import AppNotice from '../components/AppNotice.vue'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import http from '../api/http'
 import { useWorkspace } from '../stores/workspace'
 
-// 1. Workspace Store 및 상태 선언
+// 1. Workspace 및 화면 상태
 const workspace = useWorkspace()
 
 const id = ref(null)
 const draft = ref({})
 const choices = ref('')
 
-const message = ref('')
 const busy = ref(false)
+const dialogOpen = ref(false)
+const archiveOpen = ref(false)
 
-// 2. 신규 항목 또는 수정할 항목의 입력 상태 생성
+const message = ref('')
+const severity = ref('info')
+const dialogMessage = ref('')
+const archiveMessage = ref('')
+
+const kinds = {
+    text: '문자열',
+    integer: '정수',
+    decimal: '소수',
+    choice: '선택형',
+    date: '날짜'
+}
+
+// 자료형에 맞는 통계 방식만 표시
+const statisticOptions = computed(() => availableStatistics(draft.value.kind))
+
+// 신규 항목의 자료형 변경 시 허용되지 않는 통계 설정 제거
+watch(
+    () => draft.value.kind,
+    kind => {
+        draft.value.statistics = (draft.value.statistics ?? [])
+            .filter(key => availableStatistics(kind).includes(key))
+    },
+    { flush: 'sync' }
+)
+
+function showMessage(text, type) {
+    message.value = text
+    severity.value = type
+}
+
+function errorText(error, fallback) {
+    const detail = error.response?.data?.detail
+    return typeof detail === 'string' ? detail : fallback
+}
+
+// 2. 항목 등록 및 수정 Dialog
 function edit(field) {
+    if (busy.value) return
+
     id.value = field?.id ?? null
 
     const nextPosition = Math.min(
@@ -27,177 +71,225 @@ function edit(field) {
         kind: field?.kind ?? 'text',
         visible: field?.visible ?? true,
         required: field?.required ?? false,
-        position: field?.position ?? nextPosition
+        position: field?.position ?? nextPosition,
+        // 기존 값 복사 및 신규 항목의 통계 제외
+        statistics: [...(field?.statistics ?? [])]
     }
 
-    // 선택지 배열을 줄바꿈 문자열로 변환
-    choices.value = field?.options.join('\n') ?? ''
+    choices.value = field?.options?.join('\n') ?? ''
+    dialogMessage.value = ''
+    dialogOpen.value = true
 }
 
-// 3. 항목 등록 및 수정
+// 3. 변경 후 최신 항목 목록 조회
+async function refreshAfterChange(text) {
+    try {
+        await workspace.refresh()
+        showMessage(text, 'success')
+    } catch {
+        showMessage('요청은 완료되었지만 목록을 갱신하지 못했습니다. 화면을 새로 고침하세요.', 'warning')
+    }
+}
+
+// 4. 항목 등록 및 수정
 async function submit() {
     if (busy.value) return
 
-    busy.value = true
-    message.value = ''
+    dialogMessage.value = ''
 
-    // 선택형 항목은 줄바꿈을 기준으로 선택지 배열 생성
     const options = draft.value.kind === 'choice'
         ? choices.value.split('\n').map(value => value.trim()).filter(Boolean)
         : []
 
-    const body = {
-        ...draft.value,
-        options
+    if (!draft.value.label.trim()) {
+        dialogMessage.value = '항목명을 입력하세요.'
+        return
     }
 
-    try {
-        if (id.value !== null) {
-            // 기존 항목 수정
-            await http.put('/fields/' + id.value, body)
-        } else {
-            // 신규 항목 등록
-            await http.post('/fields', body)
-        }
-
-        await workspace.refresh()
-
-        edit()
-
-        message.value = '저장되었습니다.'
-    } catch (error) {
-        const detail = error.response?.data?.detail
-
-        message.value = typeof detail === 'string'
-            ? detail
-            : '입력값과 연결 상태를 확인하세요.'
-    } finally {
-        busy.value = false
-    }
-}
-
-// 4. 항목 보관
-async function archive() {
-    if (busy.value || id.value === null) return
-
-    if (!confirm('항목을 보관하시겠습니까? 기존 회원 입력값은 유지됩니다.')) {
+    if (draft.value.kind === 'choice' && !options.length) {
+        dialogMessage.value = '선택지를 입력하세요.'
         return
     }
 
     busy.value = true
     message.value = ''
 
+    const body = {
+        ...draft.value,
+        label: draft.value.label.trim(),
+        options
+    }
+
     try {
-        // 실제 삭제가 아닌 archived 상태 변경
-        await http.delete('/fields/' + id.value)
+        if (id.value !== null) {
+            await http.put('/fields/' + id.value, body)
+        } else {
+            await http.post('/fields', body)
+        }
 
-        await workspace.refresh()
+        dialogOpen.value = false
 
-        edit()
-
-        message.value = '보관되었습니다.'
+        // 저장 성공과 목록 갱신 실패 구분
+        await refreshAfterChange('저장되었습니다.')
     } catch (error) {
-        const detail = error.response?.data?.detail
-
-        message.value = typeof detail === 'string'
-            ? detail
-            : '항목을 보관하지 못했습니다.'
+        dialogMessage.value = errorText(error, '입력값과 연결 상태를 확인하세요.')
     } finally {
         busy.value = false
     }
 }
 
-// 5. 신규 항목 입력 상태 초기화
-edit()
+// 5. 항목 보관 확인 Dialog
+function openArchive() {
+    if (busy.value || id.value === null) return
+
+    dialogOpen.value = false
+    archiveMessage.value = ''
+    archiveOpen.value = true
+}
+
+function cancelArchive() {
+    if (busy.value) return
+
+    archiveOpen.value = false
+    dialogOpen.value = true
+}
+
+// 6. 항목 보관
+async function archive() {
+    if (busy.value || !archiveOpen.value || id.value === null) return
+
+    busy.value = true
+    archiveMessage.value = ''
+
+    try {
+        await http.delete('/fields/' + id.value)
+
+        archiveOpen.value = false
+
+        await refreshAfterChange('보관되었습니다.')
+    } catch (error) {
+        archiveMessage.value = errorText(error, '항목을 보관하지 못했습니다.')
+    } finally {
+        busy.value = false
+    }
+}
 </script>
 
 <template>
-    <section aria-labelledby="fields-title">
-        <h2 id="fields-title">회원 항목 설정</h2>
-        <!-- 현재 조직의 사용자 정의 항목 목록 -->
-        <p v-if="!workspace.fields.length">
-            등록된 사용자 정의 항목이 없습니다.
-        </p>
-        <table v-else>
-            <thead>
-                <tr>
-                    <th scope="col">항목명</th>
-                    <th scope="col">자료형</th>
-                    <th scope="col">필수 여부</th>
-                    <th scope="col">목록 표시</th>
-                    <th scope="col">순서</th>
-                    <th scope="col">관리</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="field in workspace.fields" :key="field.id">
-                    <td>{{ field.label }}</td>
-                    <td>{{ field.kind }}</td>
-                    <td>{{ field.required ? '필수' : '선택' }}</td>
-                    <td>{{ field.visible ? '표시' : '숨김' }}</td>
-                    <td>{{ field.position }}</td>
-                    <td>
-                        <button type="button" :disabled="busy" @click="edit(field)">
-                            수정
-                        </button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <!-- 항목 등록 및 수정 Form -->
-        <form @submit.prevent="submit">
-            <fieldset :disabled="busy">
-                <legend>
-                    {{ id !== null ? '항목 수정' : '항목 등록' }}
-                </legend>
-                <p>
-                    <label for="field-label">항목명</label>
-                    <input id="field-label" v-model.trim="draft.label" maxlength="50" required>
-                </p>
-                <p>
-                    <label for="field-kind">자료형</label>
-                    <!-- 기존 항목의 자료형 변경 방지 -->
-                    <select id="field-kind" v-model="draft.kind" :disabled="id !== null">
-                        <option value="text">문자열</option>
-                        <option value="integer">정수</option>
-                        <option value="decimal">소수</option>
-                        <option value="choice">선택형</option>
-                        <option value="date">날짜</option>
-                    </select>
-                </p>
-                <!-- 선택형 자료형인 경우에만 선택지 입력 -->
-                <p v-if="draft.kind === 'choice'">
-                    <label for="field-options">
-                        선택지(한 줄에 하나씩 입력)
-                    </label>
-                    <textarea id="field-options" v-model="choices" required></textarea>
-                </p>
-                <p>
-                    <label for="field-position">표시 순서</label>
-                    <input id="field-position" v-model.number="draft.position" type="number" min="0" max="9999" step="1"
-                        required>
-                </p>
-                <p>
-                    <label>
-                        <input v-model="draft.required" type="checkbox">
-                        필수 입력
-                    </label>
-                </p>
-                <p>
-                    <label>
-                        <input v-model="draft.visible" type="checkbox">
-                        회원 목록에 표시
-                    </label>
-                </p>
-                <button type="submit">저장</button>
-                <button type="button" @click="edit()">
-                    초기화
-                </button>
-                <button v-if="id !== null" type="button" @click="archive">
-                    보관
-                </button>
-            </fieldset>
-        </form>
-        <p v-if="message" role="status">{{ message }}</p>
+    <section class="page-layout" aria-labelledby="fields-title">
+        <div class="page-heading">
+            <h1 id="fields-title" class="page-title">항목 설정</h1>
+            <Button type="button" label="항목 추가" icon="pi pi-plus"
+                :disabled="busy" @click="edit()" />
+        </div>
+
+        <AppNotice :message="message" :severity="severity" />
+
+        <!-- CSS: 사용자 정의 항목 목록 -->
+        <section class="surface-panel">
+            <h2 class="panel-heading">사용자 정의 항목</h2>
+
+            <AppNotice v-if="!workspace.fields.length" message="등록된 사용자 정의 항목이 없습니다." />
+
+            <div v-else class="settings-list">
+                <article v-for="field in workspace.fields" :key="field.id" class="settings-item">
+                    <div class="settings-item__body">
+                        <strong>{{ field.label }}</strong>
+
+                        <div class="settings-item__meta">
+                            <span>{{ kinds[field.kind] }}</span>
+                            <span>{{ field.required ? '필수' : '선택' }}</span>
+                            <span>{{ field.visible ? '목록 표시' : '목록 숨김' }}</span>
+                            <span>순서 {{ field.position }}</span>
+                            <span>{{ field.statistics?.length ? '통계 사용' : '통계 제외' }}</span>
+                        </div>
+                    </div>
+
+                    <Button type="button" label="수정" severity="secondary"
+                        :disabled="busy" @click="edit(field)" />
+                </article>
+            </div>
+        </section>
     </section>
+
+    <!-- PrimeVue Dialog: 항목 등록 및 수정 -->
+    <Dialog v-model:visible="dialogOpen" class="app-dialog" modal :draggable="false"
+        :closable="!busy" :close-on-escape="!busy"
+        :header="id !== null ? '항목 수정' : '항목 추가'">
+
+        <form class="dialog-form" @submit.prevent="submit">
+            <div class="form-field">
+                <label class="form-field__label" for="field-label">항목명</label>
+                <input id="field-label" class="native-control" v-model.trim="draft.label"
+                    maxlength="50" :disabled="busy" required>
+            </div>
+
+            <div class="form-field">
+                <label class="form-field__label" for="field-kind">자료형</label>
+
+                <!-- 기존 항목의 자료형 변경 방지 -->
+                <select id="field-kind" class="native-control" v-model="draft.kind"
+                    :disabled="busy || id !== null">
+                    <option v-for="(label, value) in kinds" :key="value" :value="value">
+                        {{ label }}
+                    </option>
+                </select>
+            </div>
+
+            <div v-if="draft.kind === 'choice'" class="form-field">
+                <label class="form-field__label" for="field-options">선택지</label>
+                <textarea id="field-options" class="native-control" v-model="choices"
+                    rows="4" :disabled="busy" required></textarea>
+                <p class="form-note">한 줄에 하나씩 입력하세요.</p>
+            </div>
+
+            <div class="form-field">
+                <label class="form-field__label" for="field-position">표시 순서</label>
+                <input id="field-position" class="native-control" v-model.number="draft.position"
+                    type="number" min="0" max="9999" step="1" :disabled="busy" required>
+            </div>
+
+            <div class="checkbox-row">
+                <label class="checkbox-label">
+                    <input v-model="draft.required" type="checkbox" :disabled="busy">
+                    필수 입력
+                </label>
+                <label class="checkbox-label">
+                    <input v-model="draft.visible" type="checkbox" :disabled="busy">
+                    회원 목록에 표시
+                </label>
+            </div>
+
+            <fieldset class="form-section" :disabled="busy">
+                <legend>통계 설정</legend>
+                <div class="checkbox-row">
+                    <label v-for="key in statisticOptions" :key="key" class="checkbox-label">
+                        <input v-model="draft.statistics" type="checkbox" :value="key">
+                        {{ statisticLabels[key] }}
+                    </label>
+                </div>
+                <p class="form-note">선택하지 않으면 통계 화면에 표시하지 않습니다.</p>
+            </fieldset>
+
+            <AppNotice :message="dialogMessage" severity="error" />
+
+            <div class="dialog-actions">
+                <Button v-if="id !== null" class="dialog-destructive" type="button"
+                    label="보관" severity="secondary"
+                    :disabled="busy" @click="openArchive" />
+
+                <Button type="button" label="취소" severity="secondary"
+                    :disabled="busy" @click="dialogOpen = false" />
+
+                <Button type="submit" label="저장" :loading="busy" :disabled="busy" />
+            </div>
+        </form>
+    </Dialog>
+
+    <!-- 항목 보관 확인 -->
+    <ConfirmDialog v-if="archiveOpen" title="항목 보관"
+        :message="draft.label + ' 항목을 보관하시겠습니까?'"
+        description="기존 회원 입력값은 유지됩니다."
+        confirm-text="보관" :busy="busy" :error-message="archiveMessage"
+        @cancel="cancelArchive" @confirm="archive" />
 </template>

@@ -13,7 +13,27 @@ from app.services.fields import definitions
 router = APIRouter(prefix="/fields", tags=["사용자 정의 항목"])
 
 
-# 1. 항목 Request Model
+# 1. 자료형별 허용 통계
+Statistic = Literal["count", "sum", "average", "min", "max", "distribution"]
+
+ALLOWED_STATISTICS = {
+    "text": {"count"},
+    "integer": {"count", "sum", "average", "min", "max"},
+    "decimal": {"count", "sum", "average", "min", "max"},
+    "choice": {"count", "distribution"},
+    "date": {"count"}
+}
+
+
+def validate_statistics(kind, statistics):
+    if (
+        len(set(statistics)) != len(statistics)
+        or not set(statistics).issubset(ALLOWED_STATISTICS[kind])
+    ):
+        raise HTTPException(422, "자료형에 맞는 중복 없는 통계 방식을 선택하세요.")
+
+
+# 2. 항목 Request Model
 class Spec(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -26,16 +46,17 @@ class Spec(BaseModel):
     required: bool = False
     visible: bool = True
     position: int = Field(default=0, ge=0, le=9999)
+    statistics: list[Statistic] = Field(default_factory=list, max_length=6)
 
 
-# 2. 항목 Response Model
+# 3. 항목 Response Model
 class Result(Spec):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
 
 
-# 3. 현재 조직의 사용 중인 항목 조회
+# 4. 현재 조직의 사용 중인 항목 조회
 def find(db, org_id, field_id):
     row = db.scalar(select(Column).where(
         Column.org_id == org_id,
@@ -49,7 +70,7 @@ def find(db, org_id, field_id):
     return row
 
 
-# 4. 항목 등록 및 수정
+# 5. 항목 등록 및 수정
 def save(db, row, spec):
     options = [value.strip() for value in spec.options]
 
@@ -74,11 +95,21 @@ def save(db, row, spec):
             "자료형 변경과 기존 선택지 삭제는 허용하지 않습니다."
         )
 
+    # 기존 Client가 통계 설정을 생략하여 수정해도 기존 값 유지
+    statistics = (
+        row.statistics
+        if row.id is not None and "statistics" not in spec.model_fields_set
+        else spec.statistics
+    )
+
+    validate_statistics(spec.kind, statistics)
+
     # 검증된 설정값을 ORM 객체에 반영
-    for key, value in spec.model_dump().items():
+    for key, value in spec.model_dump(exclude={"statistics"}).items():
         setattr(row, key, value)
 
     row.options = options
+    row.statistics = list(statistics)
 
     db.add(row)
 
@@ -101,25 +132,25 @@ def save(db, row, spec):
     return row
 
 
-# 5. 항목 조회(owner, viewer)
+# 6. 항목 조회(owner, viewer)
 @router.get("", response_model=list[Result])
 def read(user=Depends(current_user), db=DB):
     return definitions(db, user.org_id)
 
 
-# 6. 항목 등록(owner)
+# 7. 항목 등록(owner)
 @router.post("", status_code=201, response_model=Result)
 def create(spec: Spec, user=Depends(owner), db=DB):
     return save(db, Column(org_id=user.org_id), spec)
 
 
-# 7. 항목 수정(owner)
+# 8. 항목 수정(owner)
 @router.put("/{field_id}", response_model=Result)
 def update(field_id: int, spec: Spec, user=Depends(owner), db=DB):
     return save(db, find(db, user.org_id, field_id), spec)
 
 
-# 8. 항목 보관(owner)
+# 9. 항목 보관(owner)
 # 실제 삭제하지 않고 사용 종료 상태로 변경
 @router.delete("/{field_id}")
 def archive(field_id: int, user=Depends(owner), db=DB):

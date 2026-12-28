@@ -1,0 +1,78 @@
+:root {
+    /* Color Variables */
+    --color-brand-primary: #835db9;
+    --color-brand-secondary: #56edcf;
+    --color-background-default: #f0eff4;
+    --color-background-surface: #ffffff;
+    --color-text-primary: #111111;
+    --color-text-secondary: #666666;
+    --color-border-default: #dad8e2;
+    --color-status-info: #42a5f5;
+    --color-status-error: #fb4449;
+    --color-status-success: #45c450;
+    --color-status-warning: #f5a623;
+
+    /* Component colors */
+    --color-brand-primary-hover: #704ca3;
+    --color-text-strong: #000000;
+
+    /* Primitive */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 16px;
+    --space-4: 24px;
+    --space-5: 32px;
+    --space-6: 64px;
+    --size-content-max-width: 1280px;
+
+    /* Text styles */
+    --font-family: "SUIT Variable", "SUIT", "Malgun Gothic", sans-serif;
+    --font-size-h1: 32px;
+    --font-size-h2: 24px;
+    --font-size-h3: 20px;
+    --font-size-body: 16px;
+    --font-size-label: 14px;
+    --font-size-caption: 14px;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --line-height: 1.5;
+
+    /* Layout · Mobile (0–767px) */
+    --page-padding-x: var(--space-3);
+    --page-padding-y: var(--space-4);
+    --layout-gutter: var(--space-3);
+    --layout-content-width: 358px;
+    --header-height: 56px;
+    --section-main-gap: var(--space-4);
+    --section-gap: var(--space-3);
+    --component-padding: var(--space-3);
+    --component-gap: var(--space-3);
+
+    /* Component */
+    --control-radius: var(--space-2);
+    --button-width: 140px;
+}
+
+/* Tablet (768–1023px) */
+@media (min-width: 768px) {
+    :root {
+        --page-padding-x: var(--space-4);
+        --page-padding-y: var(--space-5);
+        --layout-gutter: var(--space-4);
+        --layout-content-width: 720px;
+        --header-height: 64px;
+        --section-main-gap: var(--space-5);
+        --section-gap: var(--space-4);
+        --component-padding: var(--space-4);
+    }
+}
+
+/* Desktop (1024px~) */
+@media (min-width: 1024px) {
+    :root {
+        --page-padding-x: var(--space-5);
+        --layout-content-width: var(--size-content-max-width);
+    }
+}

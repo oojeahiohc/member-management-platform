@@ -1,0 +1,129 @@
+/* 1. 기본 HTML 입력 요소 공통 Style */
+.native-control {
+    width: 100%;
+    min-width: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--control-radius);
+    background-color: var(--color-background-surface);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-label);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height);
+}
+
+.native-control:enabled:focus {
+    border-color: var(--color-brand-primary);
+    outline: 1px solid var(--color-brand-primary);
+    outline-offset: 0;
+}
+
+.native-control:enabled:user-invalid {
+    border-color: var(--color-status-error);
+    outline-color: var(--color-status-error);
+}
+
+.native-control:disabled {
+    background-color: var(--color-background-default);
+    cursor: not-allowed;
+}
+
+.native-control::placeholder {
+    color: var(--color-text-secondary);
+}
+
+textarea.native-control {
+    resize: vertical;
+}
+
+/* 2. 반응형 Form 및 상세 정보 */
+.form-grid,
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: var(--component-gap);
+    min-width: 0;
+}
+
+.form-section {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.form-section legend,
+.panel-heading {
+    margin: 0;
+    font-size: var(--font-size-h3);
+    font-weight: var(--font-weight-semibold);
+}
+
+.form-section legend {
+    padding: 0;
+    margin-bottom: var(--space-3);
+}
+
+.form-note {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+}
+
+/* 3. 상세 정보 */
+.detail-grid {
+    margin: 0;
+}
+
+.detail-grid > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.detail-grid dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-caption);
+}
+
+.detail-grid dd {
+    margin: var(--space-1) 0 0;
+    font-weight: var(--font-weight-medium);
+}
+
+/* 4. 상태 안내 메시지 */
+.app-notice {
+    --notice-color: var(--color-status-info);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--notice-color);
+    border-radius: var(--control-radius);
+    background-color: color-mix(in srgb, var(--notice-color) 20%, transparent);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-caption);
+    overflow-wrap: anywhere;
+}
+
+.app-notice--success {
+    --notice-color: var(--color-status-success);
+}
+
+.app-notice--error {
+    --notice-color: var(--color-status-error);
+}
+
+.app-notice--warning {
+    --notice-color: var(--color-status-warning);
+}
+
+/* 가로 입력 Form */
+.inline-form {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.inline-form .form-field {
+    flex: 1 1 180px;
+    min-width: 0;
+}

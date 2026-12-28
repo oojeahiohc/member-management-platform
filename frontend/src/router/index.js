@@ -137,9 +137,10 @@ router.beforeEach(async to => {
         auth.clearOrganization()
         workspace.clear()
 
-        alert('조직 접근 권한과 연결 상태를 확인하세요.')
-
-        return '/spaces'
+        return {
+            path: '/spaces',
+            query: { organizationUnavailable: '1' }
+        }
     }
 
     // 조직 관리자 권한 검사
