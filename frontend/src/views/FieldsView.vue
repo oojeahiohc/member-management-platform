@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { availableStatistics, statisticLabels } from '../utils/fieldStatistics'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
@@ -20,11 +20,19 @@ const choices = ref('')
 const busy = ref(false)
 const dialogOpen = ref(false)
 const archiveOpen = ref(false)
+const showArchived = ref(false)
+const archivedFields = ref([])
+const archivedLoaded = ref(false)
+const restoreTarget = ref(null)
+const listHeading = ref(null)
 
 const message = ref('')
 const severity = ref('info')
 const dialogMessage = ref('')
 const archiveMessage = ref('')
+const restoreMessage = ref('')
+
+const listedFields = computed(() => showArchived.value ? archivedFields.value : workspace.fields)
 
 const kinds = {
     text: '문자열',
@@ -80,13 +88,57 @@ function edit(field) {
 }
 
 // 3. 변경 후 최신 항목 목록 조회
-async function refreshAfterChange(text) {
+async function loadLists() {
     try {
         await workspace.refresh()
+        if (showArchived.value) {
+            archivedFields.value = (await http.get('/fields/archived')).data
+            archivedLoaded.value = true
+        }
+    } catch (error) {
+        // 접근 권한이 사라진 경우 이전에 조회한 보관 목록 제거
+        if (showArchived.value && error.response?.status === 403) {
+            archivedFields.value = []
+            archivedLoaded.value = false
+        }
+        throw error
+    }
+}
+
+async function refreshAfterChange(text) {
+    try {
+        await loadLists()
         showMessage(text, 'success')
     } catch {
         showMessage('요청은 완료되었지만 목록을 갱신하지 못했습니다. 화면을 새로 고침하세요.', 'warning')
     }
+}
+
+// 보관된 항목 목록 조회 및 전환
+async function refreshList() {
+    if (busy.value || !workspace.owner) return
+
+    busy.value = true
+    message.value = ''
+
+    try {
+        await loadLists()
+    } catch (error) {
+        showMessage(errorText(error, '항목 목록을 불러오지 못했습니다.'), 'error')
+    } finally {
+        busy.value = false
+    }
+}
+
+async function toggleArchived() {
+    if (busy.value || !workspace.owner) return
+
+    showArchived.value = !showArchived.value
+    if (showArchived.value) {
+        archivedFields.value = []
+        archivedLoaded.value = false
+    }
+    await refreshList()
 }
 
 // 4. 항목 등록 및 수정
@@ -162,6 +214,7 @@ async function archive() {
     try {
         await http.delete('/fields/' + id.value)
 
+        workspace.fields = workspace.fields.filter(field => field.id !== id.value)
         archiveOpen.value = false
 
         await refreshAfterChange('보관되었습니다.')
@@ -171,13 +224,55 @@ async function archive() {
         busy.value = false
     }
 }
+
+// 7. 항목 복원
+function selectRestore(field) {
+    if (busy.value || !workspace.owner || !showArchived.value) return
+
+    restoreMessage.value = ''
+    restoreTarget.value = field
+}
+
+async function restore() {
+    if (busy.value || !workspace.owner || !restoreTarget.value) return
+
+    busy.value = true
+    restoreMessage.value = ''
+
+    try {
+        const { data } = await http.patch('/fields/' + restoreTarget.value.id + '/restore')
+
+        // 목록 갱신이 실패해도 복원 상태를 화면에 반영
+        archivedFields.value = archivedFields.value.filter(field => field.id !== data.id)
+        workspace.fields = [...workspace.fields.filter(field => field.id !== data.id), data]
+            .sort((a, b) => a.position - b.position || a.id - b.id)
+        restoreTarget.value = null
+
+        await nextTick()
+        listHeading.value?.focus()
+        await refreshAfterChange('항목이 복원되었습니다.')
+    } catch (error) {
+        restoreMessage.value = errorText(error, '항목을 복원하지 못했습니다.')
+    } finally {
+        busy.value = false
+    }
+}
 </script>
 
 <template>
     <section class="page-layout" aria-labelledby="fields-title">
+        <div v-if="workspace.owner" class="action-row">
+            <Button type="button" severity="secondary"
+                :label="showArchived ? '사용자 정의 항목 보기' : '보관된 항목 보기'"
+                :disabled="busy" @click="toggleArchived" />
+            <button class="neutral-button" type="button" :disabled="busy" @click="refreshList">
+                새로 고침
+            </button>
+        </div>
+
         <div class="page-heading">
             <h1 id="fields-title" class="page-title">항목 설정</h1>
-            <Button type="button" label="항목 추가" icon="pi pi-plus"
+            <Button v-if="!showArchived" type="button" label="항목 추가" icon="pi pi-plus"
                 :disabled="busy" @click="edit()" />
         </div>
 
@@ -185,12 +280,16 @@ async function archive() {
 
         <!-- CSS: 사용자 정의 항목 목록 -->
         <section class="surface-panel">
-            <h2 class="panel-heading">사용자 정의 항목</h2>
+            <h2 ref="listHeading" class="panel-heading" tabindex="-1">
+                {{ showArchived ? '보관된 항목' : '사용자 정의 항목' }}
+            </h2>
 
-            <AppNotice v-if="!workspace.fields.length" message="등록된 사용자 정의 항목이 없습니다." />
+            <AppNotice v-if="showArchived && busy && !archivedLoaded" message="보관된 항목을 불러오는 중입니다." />
+            <AppNotice v-else-if="(!showArchived || archivedLoaded) && !listedFields.length"
+                :message="showArchived ? '보관된 항목이 없습니다.' : '등록된 사용자 정의 항목이 없습니다.'" />
 
             <div v-else class="settings-list">
-                <article v-for="field in workspace.fields" :key="field.id" class="settings-item">
+                <article v-for="field in listedFields" :key="field.id" class="settings-item">
                     <div class="settings-item__body">
                         <strong>{{ field.label }}</strong>
 
@@ -203,7 +302,9 @@ async function archive() {
                         </div>
                     </div>
 
-                    <Button type="button" label="수정" severity="secondary" :aria-label="field.label + ' 항목 수정'"
+                    <Button v-if="showArchived && workspace.owner" type="button" label="복원" :aria-label="field.label + ' 항목 복원'"
+                        :disabled="busy" @click="selectRestore(field)" />
+                    <Button v-else-if="!showArchived" type="button" label="수정" severity="secondary" :aria-label="field.label + ' 항목 수정'"
                         :disabled="busy" @click="edit(field)" />
                 </article>
             </div>
@@ -294,4 +395,10 @@ async function archive() {
         description="기존 회원 입력값은 유지됩니다."
         confirm-text="보관" :busy="busy" :error-message="archiveMessage"
         @cancel="cancelArchive" @confirm="archive" />
+
+    <ConfirmDialog v-if="restoreTarget" title="항목 복원"
+        :message="restoreTarget.label + ' 항목을 복원하시겠습니까?'"
+        description="기존 회원 입력값과 항목 설정이 다시 사용됩니다."
+        confirm-text="복원" severity="success" :busy="busy" :error-message="restoreMessage"
+        @cancel="restoreTarget = null" @confirm="restore" />
 </template>
