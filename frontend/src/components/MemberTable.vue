@@ -14,16 +14,17 @@ const emit = defineEmits(['status'])
 
 <template>
     <!-- CSS: 항목이 많으면 Table 영역만 가로 Scroll -->
-    <div class="member-table-wrap" role="region" tabindex="0" aria-label="회원 목록 Table 영역">
+    <div class="member-table-wrap" role="region" tabindex="0" aria-label="회원 목록 표 영역">
         <table class="member-table" aria-label="회원 목록">
             <thead>
                 <tr>
-                    <th scope="col">번호</th>
+                    <th scope="col" class="numeric">번호</th>
                     <th scope="col">이름</th>
-                    <th scope="col">나이</th>
+                    <th scope="col" class="numeric">나이</th>
                     <th scope="col">성별</th>
                     <th scope="col">지역</th>
-                    <th v-for="field in columns" :key="field.id" scope="col">
+                    <th v-for="field in columns" :key="field.id" scope="col"
+                        :class="{ numeric: ['integer', 'decimal'].includes(field.kind) }">
                         {{ field.label }}
                     </th>
                     <th v-if="owner" scope="col">관리</th>
@@ -31,16 +32,17 @@ const emit = defineEmits(['status'])
             </thead>
             <tbody>
                 <tr v-for="member in members" :key="member.member_id">
-                    <td>{{ member.member_id }}</td>
+                    <td class="numeric">{{ member.member_id }}</td>
                     <td>
                         <RouterLink class="text-link" :to="'/members/' + member.member_id">
                             {{ member.name }}
                         </RouterLink>
                     </td>
-                    <td>{{ member.age }}</td>
+                    <td class="numeric">{{ member.age }}</td>
                     <td>{{ member.gender }}</td>
                     <td>{{ member.region }}</td>
-                    <td v-for="field in columns" :key="field.id">
+                    <td v-for="field in columns" :key="field.id"
+                        :class="{ numeric: ['integer', 'decimal'].includes(field.kind) }">
                         {{ member.extra?.[field.id] ?? '-' }}
                     </td>
                     <td v-if="owner">

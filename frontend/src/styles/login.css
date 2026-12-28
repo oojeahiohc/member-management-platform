@@ -45,6 +45,7 @@
 
 .login-signup-heading,
 .login-signup-note {
+    word-break: keep-all;
     margin: 0;
 }
 
@@ -76,6 +77,7 @@
 }
 
 .login-switch__button {
+    min-height: 32px;
     --p-button-label-font-weight: var(--font-weight-bold);
     padding: 0;
     font-size: inherit;
@@ -84,4 +86,10 @@
 .login-switch__button:disabled {
     cursor: not-allowed;
     color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+    .login-switch__button {
+        min-height: 44px;
+    }
 }

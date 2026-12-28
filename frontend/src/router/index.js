@@ -15,50 +15,53 @@ const router = createRouter({
         },
         {
             path: '/login',
-            component: () => import('../views/LoginView.vue')
+            component: () => import('../views/LoginView.vue'),
+            meta: { title: '로그인' }
         },
         {
             path: '/spaces',
-            component: () => import('../views/SpacesView.vue')
+            component: () => import('../views/SpacesView.vue'),
+            meta: { title: '내 조직' }
         },
         {
             path: '/staff',
             component: () => import('../views/StaffView.vue'),
-            meta: { requiresOrganization: true, owner: true }
+            meta: { title: '조직 관리', requiresOrganization: true, owner: true }
         },
         {
             path: '/members',
             component: () => import('../views/MemberListView.vue'),
-            meta: { requiresOrganization: true }
+            meta: { title: '회원 목록', requiresOrganization: true }
         },
         {
             path: '/members/new',
             component: () => import('../views/MemberCreateView.vue'),
-            meta: { requiresOrganization: true, owner: true }
+            meta: { title: '회원 등록', requiresOrganization: true, owner: true }
         },
         {
             path: '/members/:id',
             component: () => import('../views/MemberDetailView.vue'),
-            meta: { requiresOrganization: true }
+            meta: { title: '회원 상세', requiresOrganization: true }
         },
         {
             path: '/members/:id/edit',
             component: () => import('../views/MemberEditView.vue'),
-            meta: { requiresOrganization: true, owner: true }
+            meta: { title: '회원 수정', requiresOrganization: true, owner: true }
         },
         {
             path: '/fields',
             component: () => import('../views/FieldsView.vue'),
-            meta: { requiresOrganization: true, owner: true }
+            meta: { title: '항목 설정', requiresOrganization: true, owner: true }
         },
         {
             path: '/:pathMatch(.*)*',
-            component: () => import('../views/NotFoundView.vue')
+            component: () => import('../views/NotFoundView.vue'),
+            meta: { title: '페이지를 찾을 수 없습니다' }
         },
         {
             path: '/dashboard',
             component: () => import('../views/DashboardView.vue'),
-            meta: { requiresOrganization: true }
+            meta: { title: '회원 통계', requiresOrganization: true }
         }
     ]
 })
@@ -135,6 +138,10 @@ router.beforeEach(async to => {
     }
 
     return true
+})
+
+router.afterEach((to, from, failure) => {
+    if (!failure) document.title = to.meta.title + ' | Memberly'
 })
 
 export default router

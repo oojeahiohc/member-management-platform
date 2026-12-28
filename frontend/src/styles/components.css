@@ -1,3 +1,17 @@
+/* 기본 입력 요소와 PrimeVue의 최소 높이 통일 */
+.native-control,
+.form-field .p-inputtext,
+.p-select,
+.p-button:not(.p-button-link, .p-button-icon-only),
+.neutral-button,
+.tint-button {
+    min-height: var(--control-min-height);
+}
+
+.p-select .p-select-label {
+    align-content: center;
+}
+
 /* Input Field Layout */
 .form-field {
     display: flex;
@@ -15,6 +29,14 @@
 
 .form-field__label {
     color: var(--color-text-strong);
+    overflow-wrap: anywhere;
+}
+
+.form-field:has(> :required) > .form-field__label::after {
+    content: " (필수)";
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-regular);
+    white-space: nowrap;
 }
 
 /* Input 테두리 */
@@ -22,7 +44,11 @@
     border: 1px solid var(--p-inputtext-border-color);
 }
 
-/* Focus 상태 */
+/* Hover 및 Focus 상태 */
+.form-field .p-inputtext:enabled:hover {
+    border-color: var(--p-inputtext-hover-border-color);
+}
+
 .form-field .p-inputtext:enabled:focus {
     border-color: var(--p-inputtext-focus-border-color);
 }
@@ -39,8 +65,8 @@
 /* Button 비활성화 */
 .p-button:disabled:not(.p-button-link) {
     background-color: var(--color-background-default);
-    color: var(--color-text-primary);
-    border-color: var(--color-background-default);
+    color: var(--color-text-secondary);
+    border-color: var(--color-border-default);
     cursor: not-allowed;
 }
 
@@ -49,13 +75,19 @@
     cursor: wait;
 }
 
-/* Loading Icon */
-.p-button-loading-icon.pi-spin {
-    animation-duration: 1s;
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .p-button-loading-icon.pi-spin {
+    .p-button .p-button-loading-icon,
+    .p-select .p-icon-spin,
+    .p-dialog-mask.p-overlay-mask,
+    .p-dialog.app-dialog,
+    .p-select-overlay.p-anchored-overlay-enter-active,
+    .p-select-overlay.p-anchored-overlay-leave-active {
         animation: none;
+        transition: none;
+    }
+
+    .p-dialog.app-dialog,
+    .p-select-overlay {
+        transform: none;
     }
 }

@@ -23,6 +23,7 @@ const form = reactive({
 
 const extra = reactive({})
 const validationMessage = ref('')
+const nameInput = ref(null)
 
 // 3. 기존 회원 정보 복사
 watch(
@@ -53,6 +54,7 @@ function submitForm() {
 
     if (!form.name.trim()) {
         validationMessage.value = '회원 이름을 입력하세요.'
+        nameInput.value?.focus()
         return
     }
 
@@ -86,8 +88,12 @@ function submitForm() {
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-field__label" for="member-name">회원 이름</label>
-                    <input id="member-name" class="native-control" v-model.trim="form.name" type="text" maxlength="100"
+                    <input id="member-name" ref="nameInput" class="native-control" v-model.trim="form.name"
+                        type="text" maxlength="100" @input="validationMessage = ''"
+                        :aria-invalid="validationMessage ? true : undefined"
+                        :aria-describedby="validationMessage ? 'name-error' : undefined"
                         placeholder="회원 이름 입력" required>
+                    <AppNotice id="name-error" :message="validationMessage" severity="error" />
                 </div>
                 <div class="form-field">
                     <label class="form-field__label" for="member-age">나이</label>
@@ -119,7 +125,7 @@ function submitForm() {
             <div class="form-grid">
                 <div v-for="field in fields" :key="field.id" class="form-field">
                     <label class="form-field__label" :for="'extra-' + field.id">
-                        {{ field.label }}{{ field.required ? ' *' : '' }}
+                        {{ field.label }}
                     </label>
 
                     <!-- 선택형 -->
@@ -149,12 +155,11 @@ function submitForm() {
             </div>
         </fieldset>
 
-        <AppNotice :message="validationMessage" severity="error" />
-
         <!-- CSS: 취소 및 저장 Button -->
         <div class="action-row">
             <Button type="button" label="취소" severity="secondary" :disabled="saving" @click="emit('cancel')" />
-            <Button type="submit" :label="submitText" :loading="saving" :disabled="saving" />
+            <Button type="submit" :label="saving ? '저장 중' : submitText"
+                :loading="saving" :aria-busy="saving" :disabled="saving" />
         </div>
     </form>
 </template>

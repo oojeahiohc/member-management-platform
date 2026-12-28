@@ -29,6 +29,11 @@
 }
 
 /* 2. Tablet·PC Table */
+.member-results {
+    min-width: 0;
+    scroll-margin-top: var(--space-3);
+}
+
 .member-table-view {
     display: none;
     min-width: 0;
@@ -58,6 +63,17 @@
     background-color: var(--color-background-default);
     color: var(--color-text-secondary);
     font-weight: var(--font-weight-semibold);
+}
+
+.member-table .numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.member-actions .text-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
 }
 
 .member-table tbody tr:nth-child(even) {
@@ -114,6 +130,7 @@
 }
 
 .member-card__fields dd {
+    font-variant-numeric: tabular-nums;
     margin: var(--space-1) 0 0;
     font-weight: var(--font-weight-medium);
 }
@@ -122,8 +139,15 @@
     justify-content: flex-end;
 }
 
+.member-card .member-actions .text-link {
+    min-height: var(--control-min-height);
+    min-width: var(--control-min-height);
+    justify-content: center;
+}
+
 /* 4. Pagination */
 .member-pagination {
+    font-variant-numeric: tabular-nums;
     display: flex;
     justify-content: space-between;
     align-items: center;

@@ -26,6 +26,20 @@ function mountDialog(busy = false) {
 }
 
 describe('ConfirmDialog', () => {
+    it('확인 창을 제거하면 열기 버튼으로 초점을 돌려준다', () => {
+        const trigger = document.createElement('button')
+        document.body.append(trigger)
+        try {
+            trigger.focus()
+            const wrapper = mountDialog()
+            trigger.blur()
+            wrapper.unmount()
+            expect(document.activeElement).toBe(trigger)
+        } finally {
+            trigger.remove()
+        }
+    })
+
     it('확인 Button을 누르면 confirm Event를 전달한다', async () => {
         const wrapper = mountDialog()
 

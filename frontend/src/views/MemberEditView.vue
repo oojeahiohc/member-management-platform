@@ -41,13 +41,14 @@ const { saving, errorMessage: saveError, conflict, saveMember } = useMemberSave(
             :saving="saving" submit-text="수정" @submit="saveMember"
             @cancel="router.push('/members/' + route.params.id)" />
 
-        <AppNotice :message="loadError || saveError" severity="error" />
+        <AppNotice :message="loadError || saveError" severity="error" id="member-edit-error" />
 
         <!-- 충돌 시 작성 중인 값을 유지하고 사용자가 선택한 경우에만 다시 조회 -->
         <div v-if="conflict" class="surface-panel">
-            <p>최신 정보를 불러오면 현재 입력한 내용이 사라집니다. 필요한 내용을 먼저 복사해 주세요.</p>
+            <p id="reload-warning" class="form-note">최신 정보를 불러오면 현재 입력한 내용이 사라집니다. 필요한 내용을 먼저 복사해 주세요.</p>
             <div class="action-row">
-                <Button type="button" label="최신 정보 불러오기" @click="router.go(0)" />
+                <Button type="button" label="최신 정보 불러오기"
+                    aria-describedby="member-edit-error reload-warning" @click="router.go(0)" />
             </div>
         </div>
     </section>

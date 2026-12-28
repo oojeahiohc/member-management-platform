@@ -151,7 +151,7 @@ onMounted(loadMembers)
                     </div>
 
                     <!-- 선택형 항목의 선택지별 인원 -->
-                    <div v-if="enabled('distribution')" class="stats-bars">
+                    <div v-if="enabled('distribution')" class="stats-bars stats-bars--choices">
                         <div v-for="item in result.distribution" :key="item.option" class="stats-bar">
                             <span>{{ item.option }}</span>
 

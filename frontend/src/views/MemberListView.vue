@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import Button from 'primevue/button'
 import Select from 'primevue/select'
@@ -40,6 +40,14 @@ const searchOptions = computed(() => [
 
 // 3. 기존 검색·정렬·Pagination 연결
 const { keyword, selected, descending, page, matches, pages, pagedMembers } = useMemberSearch(members, columns)
+const results = ref(null)
+
+async function changePage(target) {
+    page.value = target
+    await nextTick()
+    results.value?.focus({ preventScroll: true })
+    results.value?.scrollIntoView({ block: 'start' })
+}
 
 watch(activeFilter, () => {
     page.value = 1
@@ -95,21 +103,24 @@ onMounted(() => store.loadMembers())
             <!-- CSS: 화면 너비에 따라 Filter 자동 줄 바꿈 -->
             <div class="member-filters">
                 <div class="form-field member-filter">
-                    <label class="form-field__label" for="member-status">회원 상태</label>
-                    <Select input-id="member-status" v-model="activeFilter" :options="statusOptions"
+                    <span class="form-field__label" id="member-status-label">회원 상태</span>
+                    <Select input-id="member-status" aria-labelledby="member-status-label"
+                        v-model="activeFilter" :options="statusOptions"
                         option-label="label" option-value="value" fluid :disabled="loading || changing"
                         @change="store.loadMembers()" />
                 </div>
                 <div class="form-field member-filter">
-                    <label class="form-field__label" for="search-field">검색·정렬 기준</label>
-                    <Select input-id="search-field" v-model="selected" :options="searchOptions" option-label="label"
+                    <span class="form-field__label" id="search-field-label">검색·정렬 기준</span>
+                    <Select input-id="search-field" aria-labelledby="search-field-label"
+                        v-model="selected" :options="searchOptions" option-label="label"
                         option-value="value" fluid />
                 </div>
                 <div class="form-field member-filter member-filter--search">
                     <label class="form-field__label" for="member-search">검색어</label>
                     <div class="member-search-row">
                         <InputText id="member-search" v-model="keyword" type="search" placeholder="검색어 입력" />
-                        <button class="tint-button" type="button" @click="descending = !descending">
+                        <button class="tint-button" type="button" @click="descending = !descending"
+                            :aria-label="descending ? '현재 내림차순, 오름차순으로 변경' : '현재 오름차순, 내림차순으로 변경'">
                             {{ descending ? '내림차순' : '오름차순' }}
                         </button>
                     </div>
@@ -126,7 +137,8 @@ onMounted(() => store.loadMembers())
 
             <AppNotice v-else-if="matches.length === 0" message="검색 결과가 없습니다." />
 
-            <template v-else>
+            <div v-else ref="results" class="member-results" tabindex="-1" role="region"
+                :aria-label="'회원 검색 결과 ' + pages + '페이지 중 ' + page + '페이지'">
                 <!-- CSS: Tablet·PC Table -->
                 <div class="member-table-view">
                     <MemberTable :members="pagedMembers" :columns="columns" :owner="workspace.owner"
@@ -138,7 +150,7 @@ onMounted(() => store.loadMembers())
                     <MemberCard v-for="member in pagedMembers" :key="member.member_id" :member="member"
                         :columns="columns" :owner="workspace.owner" :changing="changing" @status="selectTarget" />
                 </div>
-            </template>
+            </div>
 
             <!-- 7. 공통 Pagination -->
             <div v-if="!loading && !errorMessage" class="member-pagination">
@@ -148,10 +160,10 @@ onMounted(() => store.loadMembers())
                 </p>
                 <nav v-if="pages > 1" class="action-row" aria-label="회원 목록 페이지">
                     <Button type="button" label="이전" severity="secondary" :disabled="page === 1 || changing"
-                        @click="page--" />
+                        @click="changePage(page - 1)" />
                     <span>{{ page }} / {{ pages }}</span>
                     <Button type="button" label="다음" severity="secondary" :disabled="page === pages || changing"
-                        @click="page++" />
+                        @click="changePage(page + 1)" />
                 </nav>
             </div>
         </div>

@@ -15,6 +15,20 @@ function mount(component, options = {}) {
 }
 
 describe('MemberForm', () => {
+    it('공백인 회원 이름의 오류를 입력란과 연결하고 다시 입력하면 해제한다', async () => {
+        const wrapper = mount(MemberForm)
+        const input = wrapper.get('#member-name')
+        await input.setValue('   ')
+        await wrapper.get('form').trigger('submit')
+
+        expect(wrapper.emitted('submit')).toBeUndefined()
+        expect(input.attributes('aria-invalid')).toBe('true')
+        expect(input.attributes('aria-describedby')).toBe(wrapper.get('[role="alert"]').attributes('id'))
+
+        await input.setValue('홍길동')
+        expect(input.attributes('aria-describedby')).toBeUndefined()
+        expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    })
 
     // 1. 사용자 정의 항목이 없는 회원 등록 테스트
     it('입력한 회원 정보를 submit한다', async () => {
