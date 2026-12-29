@@ -33,6 +33,7 @@ const statusOptions = [
 const searchOptions = computed(() => [
     { label: '번호', value: 'member_no' },
     { label: '이름', value: 'name' },
+    { label: '등록일', value: 'registered_date' },
     ...columns.value.map(field => ({
         label: field.label,
         value: String(field.id)

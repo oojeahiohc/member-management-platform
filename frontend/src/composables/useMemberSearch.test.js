@@ -25,6 +25,28 @@ it('조직별 회원 번호 내림차순을 기본으로 표시하고 번호 검
     expect(search.matches.value.map(member => member.member_no)).toEqual([10])
 })
 
+it('등록일을 검색하고 날짜순으로 정렬하며 미확인 등록일을 마지막에 표시한다', async () => {
+    const members = ref([
+        { member_no: 1, registered_date: '2026-03-15' },
+        { member_no: 2, registered_date: null },
+        { member_no: 3, registered_date: '2025-12-31' },
+        { member_no: 4, registered_date: '2026-10-02' }
+    ])
+    const columns = ref([{ id: 7, label: '사용자 정의 항목' }])
+    const search = useMemberSearch(members, columns)
+    search.selected.value = 'registered_date'
+
+    expect(search.matches.value.map(member => member.member_no)).toEqual([4, 1, 3, 2])
+    search.descending.value = false
+    expect(search.matches.value.map(member => member.member_no)).toEqual([3, 1, 4, 2])
+
+    columns.value = []
+    await nextTick()
+    expect(search.selected.value).toBe('registered_date')
+    search.keyword.value = '2026-03'
+    expect(search.matches.value.map(member => member.member_no)).toEqual([1])
+})
+
 // 1. 전체 조회 목록에서 검색하는지 확인
 it('현재 페이지와 관계없이 전체 목록에서 검색한다', async () => {
     const members = ref(

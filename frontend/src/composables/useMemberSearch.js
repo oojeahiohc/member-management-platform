@@ -1,5 +1,7 @@
 import { computed, ref, watch } from 'vue'
 
+const basicFields = ['member_no', 'name', 'registered_date']
+
 export function useMemberSearch(members, columns) {
 
     // 1. 검색 및 정렬 상태
@@ -13,7 +15,7 @@ export function useMemberSearch(members, columns) {
 
     // 3. 선택한 검색 기준의 입력값 조회
     function read(member) {
-        return ['member_no', 'name'].includes(selected.value)
+        return basicFields.includes(selected.value)
             ? member[selected.value]
             : member.extra?.[selected.value]
     }
@@ -71,7 +73,7 @@ export function useMemberSearch(members, columns) {
     // 10. 검색 기준으로 사용하던 항목이 숨겨지거나 보관된 경우
     watch(columns, list => {
         if (
-            !['member_no', 'name'].includes(selected.value) &&
+            !basicFields.includes(selected.value) &&
             !list.some(field => String(field.id) === selected.value)
         ) {
             selected.value = 'name'
