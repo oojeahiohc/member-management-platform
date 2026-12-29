@@ -34,10 +34,14 @@ describe('MemberForm', () => {
     it('입력한 회원 정보를 submit한다', async () => {
         const wrapper = mount(MemberForm)
 
+        expect(wrapper.findAll('#member-region option').map(option => option.element.value)).toEqual([
+            '서울', '부산', '대구', '인천', '대전', '울산', '세종',
+            '경기', '충청', '경상', '강원', '전라', '제주'
+        ])
         await wrapper.get('#member-name').setValue('홍길동')
         await wrapper.get('#member-age').setValue('28')
         await wrapper.get('#member-gender').setValue('남성')
-        await wrapper.get('#member-region').setValue('대구')
+        await wrapper.get('#member-region').setValue('제주')
 
         await wrapper.get('form').trigger('submit')
 
@@ -45,7 +49,7 @@ describe('MemberForm', () => {
             name: '홍길동',
             age: 28,
             gender: '남성',
-            region: '대구',
+            region: '제주',
             extra: {}
         })
     })
@@ -60,7 +64,7 @@ describe('MemberForm', () => {
                     name: '김철수',
                     age: 31,
                     gender: '남성',
-                    region: '대전'
+                    region: '전라'
                 }
             }
         })
@@ -68,6 +72,7 @@ describe('MemberForm', () => {
         expect(
             wrapper.get('#member-name').element.value
         ).toBe('김철수')
+        expect(wrapper.get('#member-region').element.value).toBe('전라')
     })
 
     // 3. 사용자 정의 항목 및 숫자 0 저장 테스트

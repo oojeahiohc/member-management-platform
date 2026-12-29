@@ -11,7 +11,10 @@ class MemberRequest(BaseModel):
     name: str = Field(max_length=100)
     age: int = Field(ge=0, le=150)
     gender: Literal["남성", "여성"]
-    region: Literal["서울", "대구", "대전"]
+    region: Literal[
+        "서울", "부산", "대구", "인천", "대전", "울산", "세종",
+        "경기", "충청", "경상", "강원", "전라", "제주"
+    ]
 
     # 회원별 사용자 정의 항목 입력값
     extra: dict[str, object] = Field(default_factory=dict)

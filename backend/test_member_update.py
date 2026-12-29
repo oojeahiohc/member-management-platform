@@ -5,7 +5,7 @@ from unittest.mock import Mock
 from pydantic import ValidationError
 from sqlalchemy.dialects import postgresql
 
-from app.models.member import MemberUpdateRequest
+from app.models.member import MemberRequest, MemberUpdateRequest
 from app.services import member_service as service
 
 
@@ -50,3 +50,17 @@ class MemberUpdateTest(unittest.TestCase):
         del self.form["version"]
         with self.assertRaises(ValidationError):
             MemberUpdateRequest(**self.form)
+
+    def test_create_and_update_accept_all_regions(self):
+        regions = [
+            "서울", "부산", "대구", "인천", "대전", "울산", "세종",
+            "경기", "충청", "경상", "강원", "전라", "제주"
+        ]
+        create_form = {key: value for key, value in self.form.items() if key != "version"}
+        for region in regions:
+            with self.subTest(region=region):
+                self.assertEqual(MemberRequest(**{**create_form, "region": region}).region, region)
+                self.assertEqual(MemberUpdateRequest(**{**self.form, "region": region}).region, region)
+
+        with self.assertRaises(ValidationError):
+            MemberRequest(**{**create_form, "region": "기타"})

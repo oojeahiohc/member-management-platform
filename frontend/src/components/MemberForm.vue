@@ -2,6 +2,7 @@
 import { reactive, ref, watch } from 'vue'
 import Button from 'primevue/button'
 import AppNotice from './AppNotice.vue'
+import { regionOptions } from '../utils/regions'
 
 // 1. Props 및 Emit
 const props = defineProps({
@@ -110,9 +111,9 @@ function submitForm() {
                 <div class="form-field">
                     <label class="form-field__label" for="member-region">지역</label>
                     <select id="member-region" class="native-control" v-model="form.region">
-                        <option value="서울">서울</option>
-                        <option value="대구">대구</option>
-                        <option value="대전">대전</option>
+                        <option v-for="region in regionOptions" :key="region" :value="region">
+                            {{ region }}
+                        </option>
                     </select>
                 </div>
             </div>

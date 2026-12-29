@@ -4,6 +4,7 @@ import AppNotice from '../components/AppNotice.vue'
 import { getMembers } from '../api/memberApi'
 import { useWorkspace } from '../stores/workspace'
 import { calculateStatistics, statisticLabels } from '../utils/fieldStatistics'
+import { regionOptions } from '../utils/regions'
 
 // 1. Workspace 및 Local State
 const workspace = useWorkspace()
@@ -34,7 +35,7 @@ async function loadMembers() {
 const memberCount = computed(() => members.value.length)
 
 const regions = computed(() => {
-    return ['서울', '대구', '대전'].map(region => ({
+    return regionOptions.map(region => ({
         region,
         count: members.value.filter(member => member.region === region).length
     }))
