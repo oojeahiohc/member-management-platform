@@ -2,12 +2,17 @@ import { computed, ref, watch } from 'vue'
 
 const basicFields = ['member_no', 'name', 'registered_date']
 
+function isMissing(value) {
+    return value == null || value === ''
+}
+
 export function useMemberSearch(members, columns) {
 
     // 1. 검색 및 정렬 상태
     const keyword = ref('')
     const selected = ref('member_no')
     const descending = ref(true)
+    const missingOnly = ref(false)
 
     // 2. Pagination 상태
     const page = ref(1)
@@ -24,10 +29,12 @@ export function useMemberSearch(members, columns) {
     function compare(a, b) {
         const x = read(a)
         const y = read(b)
+        const missingX = isMissing(x)
+        const missingY = isMissing(y)
 
         // 미입력 값은 정렬 방향과 관계없이 마지막에 배치
-        if (x == null || y == null) {
-            return Number(x == null) - Number(y == null)
+        if (missingX || missingY) {
+            return Number(missingX) - Number(missingY)
         }
 
         // 숫자는 수치로 비교하고 문자열은 문자 순서로 비교
@@ -44,7 +51,10 @@ export function useMemberSearch(members, columns) {
         const term = keyword.value.trim().toLowerCase()
 
         return members.value.filter(member => {
-            return String(read(member) ?? '').toLowerCase().includes(term)
+            const value = read(member)
+            return missingOnly.value
+                ? isMissing(value)
+                : String(value ?? '').toLowerCase().includes(term)
         }).sort(compare)
     })
 
@@ -61,7 +71,7 @@ export function useMemberSearch(members, columns) {
     })
 
     // 8. 검색 조건 및 정렬 방향 변경 시 첫 페이지로 이동
-    watch([keyword, selected, descending], () => {
+    watch([keyword, selected, descending, missingOnly], () => {
         page.value = 1
     })
 
@@ -84,6 +94,7 @@ export function useMemberSearch(members, columns) {
         keyword,
         selected,
         descending,
+        missingOnly,
         page,
         matches,
         pages,

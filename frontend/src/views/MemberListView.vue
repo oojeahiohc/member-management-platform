@@ -41,7 +41,7 @@ const searchOptions = computed(() => [
 ])
 
 // 3. 기존 검색·정렬·Pagination 연결
-const { keyword, selected, descending, page, matches, pages, pagedMembers } = useMemberSearch(members, columns)
+const { keyword, selected, descending, missingOnly, page, matches, pages, pagedMembers } = useMemberSearch(members, columns)
 const results = ref(null)
 
 async function changePage(target) {
@@ -120,13 +120,20 @@ onMounted(() => store.loadMembers())
                 <div class="form-field member-filter member-filter--search">
                     <label class="form-field__label" for="member-search">검색어</label>
                     <div class="member-search-row">
-                        <InputText id="member-search" v-model="keyword" type="search" placeholder="검색어 입력" />
+                        <InputText id="member-search" v-model="keyword" type="search" placeholder="검색어 입력"
+                            :disabled="missingOnly" />
                         <button class="tint-button" type="button" @click="descending = !descending"
                             :aria-label="descending ? '현재 내림차순, 오름차순으로 변경' : '현재 오름차순, 내림차순으로 변경'">
                             {{ descending ? '내림차순' : '오름차순' }}
                         </button>
                     </div>
                 </div>
+            </div>
+            <div class="checkbox-row">
+                <label class="checkbox-label">
+                    <input v-model="missingOnly" type="checkbox">
+                    미입력만 보기
+                </label>
             </div>
 
             <!-- 6. 조회 상태 및 오류 표시 -->
@@ -137,7 +144,8 @@ onMounted(() => store.loadMembers())
             <AppNotice v-else-if="members.length === 0"
                 :message="activeFilter ? '활성 회원이 없습니다.' : '비활성 회원이 없습니다.'" />
 
-            <AppNotice v-else-if="matches.length === 0" message="검색 결과가 없습니다." />
+            <AppNotice v-else-if="matches.length === 0"
+                :message="missingOnly ? '미입력 회원이 없습니다.' : '검색 결과가 없습니다.'" />
 
             <div v-else ref="results" class="member-results" tabindex="-1" role="region"
                 :aria-label="'회원 검색 결과 ' + pages + '페이지 중 ' + page + '페이지'">

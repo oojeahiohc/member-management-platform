@@ -47,6 +47,35 @@ it('등록일을 검색하고 날짜순으로 정렬하며 미확인 등록일�
     expect(search.matches.value.map(member => member.member_no)).toEqual([1])
 })
 
+it('미입력 필터는 선택한 항목의 빈 값만 표시하고 기존 검색어는 해제 시 복원한다', async () => {
+    const members = ref([
+        { member_no: 1, registered_date: null, extra: { '7': 0 } },
+        { member_no: 2, registered_date: '2026-03-15', extra: {} },
+        { member_no: 3, registered_date: '2026-03-16', extra: { '7': '' } },
+        { member_no: 4, registered_date: '2026-03-17', extra: { '7': null } },
+        { member_no: 5, registered_date: '2026-03-18', extra: { '7': 10 } }
+    ])
+    const search = useMemberSearch(members, ref([{ id: 7, label: '점수' }]))
+    search.selected.value = '7'
+    search.keyword.value = '0'
+    await nextTick()
+    expect(search.matches.value.map(member => member.member_no)).toEqual([5, 1])
+
+    search.page.value = 2
+    search.missingOnly.value = true
+    await nextTick()
+    expect(search.page.value).toBe(1)
+    expect(search.matches.value.map(member => member.member_no)).toEqual([2, 3, 4])
+
+    search.selected.value = 'registered_date'
+    expect(search.matches.value.map(member => member.member_no)).toEqual([1])
+
+    search.selected.value = '7'
+    search.missingOnly.value = false
+    expect(search.keyword.value).toBe('0')
+    expect(search.matches.value.map(member => member.member_no)).toEqual([5, 1])
+})
+
 // 1. 전체 조회 목록에서 검색하는지 확인
 it('현재 페이지와 관계없이 전체 목록에서 검색한다', async () => {
     const members = ref(
