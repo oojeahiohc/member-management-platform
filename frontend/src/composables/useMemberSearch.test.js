@@ -2,11 +2,35 @@ import { expect, it } from 'vitest'
 import { nextTick, ref } from 'vue'
 import { useMemberSearch } from './useMemberSearch'
 
+it('조직별 회원 번호 내림차순을 기본으로 표시하고 번호 검색을 지원한다', async () => {
+    const members = ref([
+        { member_id: 6, member_no: 1, name: '가' },
+        { member_id: 12, member_no: 2, name: '다' },
+        { member_id: 20, member_no: 10, name: '나' }
+    ])
+    const columns = ref([{ id: 7, label: '사용자 정의 항목' }])
+    const search = useMemberSearch(members, columns)
+
+    expect(search.selected.value).toBe('member_no')
+    expect(search.descending.value).toBe(true)
+    expect(search.matches.value.map(member => member.member_no)).toEqual([10, 2, 1])
+
+    columns.value = []
+    await nextTick()
+    expect(search.selected.value).toBe('member_no')
+
+    search.descending.value = false
+    expect(search.matches.value.map(member => member.member_no)).toEqual([1, 2, 10])
+    search.keyword.value = '10'
+    expect(search.matches.value.map(member => member.member_no)).toEqual([10])
+})
+
 // 1. 전체 조회 목록에서 검색하는지 확인
 it('현재 페이지와 관계없이 전체 목록에서 검색한다', async () => {
     const members = ref(
         Array.from({ length: 11 }, (_, index) => ({
             member_id: index + 1,
+            member_no: index + 1,
             name: index === 10 ? '페이지확인' : `회원${index + 1}`
         }))
     )
@@ -14,6 +38,8 @@ it('현재 페이지와 관계없이 전체 목록에서 검색한다', async ()
     const columns = ref([])
     const search = useMemberSearch(members, columns)
 
+    search.selected.value = 'name'
+    await nextTick()
     expect(search.pages.value).toBe(2)
 
     search.page.value = 2
@@ -42,6 +68,7 @@ it('숫자 순서로 정렬하고 미입력 값은 마지막에 배치한다', (
     const search = useMemberSearch(members, columns)
 
     search.selected.value = '7'
+    search.descending.value = false
 
     // 오름차순: 0, 2, 10, 미입력
     expect(
@@ -66,6 +93,7 @@ it('마지막 페이지가 사라지면 이전 페이지로 이동한다', async
     const members = ref(
         Array.from({ length: 21 }, (_, index) => ({
             member_id: index + 1,
+            member_no: index + 1,
             name: `회원${index + 1}`
         }))
     )

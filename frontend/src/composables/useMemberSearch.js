@@ -4,8 +4,8 @@ export function useMemberSearch(members, columns) {
 
     // 1. 검색 및 정렬 상태
     const keyword = ref('')
-    const selected = ref('name')
-    const descending = ref(false)
+    const selected = ref('member_no')
+    const descending = ref(true)
 
     // 2. Pagination 상태
     const page = ref(1)
@@ -13,8 +13,8 @@ export function useMemberSearch(members, columns) {
 
     // 3. 선택한 검색 기준의 입력값 조회
     function read(member) {
-        return selected.value === 'name'
-            ? member.name
+        return ['member_no', 'name'].includes(selected.value)
+            ? member[selected.value]
             : member.extra?.[selected.value]
     }
 
@@ -71,7 +71,7 @@ export function useMemberSearch(members, columns) {
     // 10. 검색 기준으로 사용하던 항목이 숨겨지거나 보관된 경우
     watch(columns, list => {
         if (
-            selected.value !== 'name' &&
+            !['member_no', 'name'].includes(selected.value) &&
             !list.some(field => String(field.id) === selected.value)
         ) {
             selected.value = 'name'
