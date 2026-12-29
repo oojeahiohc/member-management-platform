@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from pydantic import ValidationError
 from sqlalchemy.dialects import postgresql
@@ -12,8 +12,10 @@ from app.services import member_service as service
 
 class MemberUpdateTest(unittest.TestCase):
     def setUp(self):
+        self.year = self.enterContext(patch.object(service, "current_age_year", return_value=2026))
         self.row = SimpleNamespace(
             member_id=7, member_no=2, org_id=3, name="기존", age=29, gender="여성", region="서울",
+            age_base_year=2026,
             registered_date=date(2025, 1, 1),
             extra={"1": 0, "2": "보관된 값"}, active=True
         )
@@ -52,6 +54,36 @@ class MemberUpdateTest(unittest.TestCase):
         del self.form["version"]
         with self.assertRaises(ValidationError):
             MemberUpdateRequest(**self.form)
+
+    def test_age_increases_and_other_edits_preserve_base_year(self):
+        self.year.return_value = 2027
+        detail = service.get_member(self.db, 3, 7)
+        self.assertEqual(detail.age, 30)
+        self.assertEqual(self.row.age, 29)
+        form = {**self.form, "age": detail.age, "version": detail.version, "name": "변경"}
+        service.update_member(self.db, 3, 7, MemberUpdateRequest(**form))
+        self.assertEqual((self.row.age, self.row.age_base_year), (29, 2026))
+
+        detail = service.get_member(self.db, 3, 7)
+        service.update_member(self.db, 3, 7, MemberUpdateRequest(**{**form, "age": 32, "version": detail.version}))
+        self.assertEqual((self.row.age, self.row.age_base_year), (32, 2027))
+        self.year.return_value = 2028
+        self.assertEqual(service.get_member(self.db, 3, 7).age, 33)
+
+    def test_edit_open_before_new_year_cannot_overwrite_current_age(self):
+        self.year.return_value = 2027
+        with self.assertRaises(service.MemberConflict):
+            service.update_member(self.db, 3, 7, MemberUpdateRequest(**self.form))
+
+    def test_automatically_increased_age_over_limit_can_be_preserved(self):
+        self.row.age = 150
+        self.year.return_value = 2027
+        detail = service.get_member(self.db, 3, 7)
+        form = {**self.form, "age": 151, "version": detail.version}
+        service.update_member(self.db, 3, 7, MemberUpdateRequest(**form))
+        self.assertEqual((self.row.age, self.row.age_base_year), (150, 2026))
+        with self.assertRaises(service.InvalidAge):
+            service.update_member(self.db, 3, 7, MemberUpdateRequest(**{**form, "age": 152}))
 
     def test_create_and_update_accept_all_regions(self):
         regions = [

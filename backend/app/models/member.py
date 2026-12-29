@@ -24,6 +24,7 @@ class MemberRequest(BaseModel):
 # 2. 회원 수정 Request Model
 # 기존 Form에서 extra를 누락하여 입력값이 사라지는 문제 방지
 class MemberUpdateRequest(MemberRequest):
+    age: int = Field(ge=0)
     extra: dict[str, object]
     version: str = Field(pattern=r"^[0-9a-f]{64}$")
 

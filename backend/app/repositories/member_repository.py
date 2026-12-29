@@ -60,10 +60,15 @@ def create(db, org_id, member):
 
 
 # 4. 회원 정보 수정
-def update(row, member, field_ids):
+def update(row, member, field_ids, year):
     # 공통 입력 항목 수정
-    for key, value in member.model_dump(exclude={"extra", "version"}).items():
+    for key, value in member.model_dump(exclude={"age", "extra", "version"}).items():
         setattr(row, key, value)
+
+    # 나이를 직접 수정한 경우 현재 연도를 새로운 기준 연도로 저장
+    if member.age != row.age + year - row.age_base_year:
+        row.age = member.age
+        row.age_base_year = year
 
     # 보관된 사용자 정의 항목의 기존 입력값 유지
     archived_values = {

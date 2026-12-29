@@ -2,6 +2,7 @@ import hashlib
 import json
 
 from app.models.member import MemberDetailResponse, MemberResponse
+from app.models.member_entity import current_age_year
 from app.repositories import member_repository as repo
 from app.services.fields import clean_values, definitions
 
@@ -15,6 +16,10 @@ class MemberConflict(Exception):
 
 
 class InvalidName(Exception):
+    pass
+
+
+class InvalidAge(Exception):
     pass
 
 
@@ -33,8 +38,9 @@ def _field_ids(fields):
 
 
 # 2. 회원 Response 생성
-def present(row, field_ids):
+def present(row, field_ids, year):
     data = MemberResponse.model_validate(row)
+    data.age = row.age + year - row.age_base_year
 
     # 보관된 항목의 입력값을 API 응답에서 제외
     data.extra = {
@@ -46,9 +52,9 @@ def present(row, field_ids):
     return data
 
 
-def _detail(row, field_ids):
+def _detail(row, field_ids, year):
     # JSON 항목의 순서가 달라도 같은 회원 정보에는 같은 버전을 부여
-    data = present(row, field_ids).model_dump(mode="json")
+    data = present(row, field_ids, year).model_dump(mode="json")
     snapshot = json.dumps(data, sort_keys=True).encode()
     version = hashlib.sha256(snapshot).hexdigest()
     return MemberDetailResponse(**data, version=version)
@@ -69,8 +75,9 @@ def get_members(db, org_id, active=True):
     # 사용 중인 항목 ID를 한 번 조회하여 모든 회원에게 적용
     field_ids = _field_ids(definitions(db, org_id))
 
+    year = current_age_year()
     return [
-        present(row, field_ids)
+        present(row, field_ids, year)
         for row in repo.find_all(db, org_id, active)
     ]
 
@@ -81,14 +88,15 @@ def get_member(db, org_id, member_id):
 
     field_ids = _field_ids(definitions(db, org_id))
 
-    return _detail(row, field_ids)
+    return _detail(row, field_ids, current_age_year())
 
 
 # 6. 회원 등록
 def create_member(db, org_id, member):
-    validate(member, definitions(db, org_id))
-
-    return repo.create(db, org_id, member)
+    fields = definitions(db, org_id)
+    validate(member, fields)
+    row = repo.create(db, org_id, member)
+    return present(row, _field_ids(fields), current_age_year())
 
 
 # 7. 회원 수정
@@ -97,12 +105,18 @@ def update_member(db, org_id, member_id, member):
     fields = definitions(db, org_id)
     field_ids = _field_ids(fields)
 
-    if member.version != _detail(row, field_ids).version:
+    year = current_age_year()
+    detail = _detail(row, field_ids, year)
+    if member.version != detail.version:
         raise MemberConflict()
+
+    # 자동 증가로 150세를 넘긴 기존 나이는 그대로 저장할 수 있음
+    if member.age > 150 and member.age != detail.age:
+        raise InvalidAge()
 
     validate(member, fields)
 
-    repo.update(row, member, field_ids)
+    repo.update(row, member, field_ids, year)
 
     return {"message": "수정되었습니다."}
 

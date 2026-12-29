@@ -6,6 +6,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from datetime import datetime, timedelta, timezone
 
 
 class SQLiteMigrationTest(unittest.TestCase):
@@ -30,7 +31,7 @@ class SQLiteMigrationTest(unittest.TestCase):
         self.alembic("upgrade", "head")
         self.alembic("upgrade", "head")
         self.alembic("check")
-        self.assertEqual(self.db.execute("SELECT version_num FROM alembic_version").fetchone(), ("0011",))
+        self.assertEqual(self.db.execute("SELECT version_num FROM alembic_version").fetchone(), ("0012",))
         self.assertEqual(self.db.execute("SELECT count(*) FROM account").fetchone(), (0,))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
@@ -63,10 +64,12 @@ class SQLiteMigrationTest(unittest.TestCase):
         link = self.db.execute("SELECT account_id, org_id, role, accepted FROM membership").fetchone()
         self.assertEqual(link, (1, 1, "owner", 1))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
+        year = datetime.now(timezone(timedelta(hours=9))).year
+        self.assertEqual(self.db.execute("SELECT age, age_base_year FROM member").fetchone(), (29, year))
         added = self.db.execute("""
-            INSERT INTO member (name, age, gender, region, org_id, extra, active, member_no)
-            VALUES ('신규 회원', 30, '남성', '서울', 1, '{}', 1, 2)
-        """)
+            INSERT INTO member (name, age, gender, region, org_id, extra, active, member_no, age_base_year)
+            VALUES ('신규 회원', 30, '남성', '서울', 1, '{}', 1, 2, ?)
+        """, (year,))
         self.assertEqual(added.lastrowid, 3)
         self.assertEqual(self.db.execute("SELECT registered_date = CURRENT_DATE FROM member WHERE member_id = 3").fetchone(), (1,))
 

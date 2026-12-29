@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from auth import router as auth_router
 from app.routers.member_router import router as member_router
 from app.routers.fields import router as field_router
-from app.services.member_service import InvalidName, MemberConflict, MemberNotFound
+from app.services.member_service import InvalidAge, InvalidName, MemberConflict, MemberNotFound
 
 
 # 1. FastAPI Application 생성
@@ -42,6 +42,14 @@ async def invalid(request, exc):
     return JSONResponse(
         status_code=400,
         content={"detail": "회원 이름을 입력하세요."}
+    )
+
+
+@app.exception_handler(InvalidAge)
+async def invalid_age(request, exc):
+    return JSONResponse(
+        status_code=422,
+        content={"detail": "나이는 0세부터 150세까지 입력하세요."}
     )
 
 

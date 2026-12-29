@@ -75,6 +75,8 @@ describe('MemberForm', () => {
             wrapper.get('#member-name').element.value
         ).toBe('김철수')
         expect(wrapper.get('#member-region').element.value).toBe('전라')
+        expect(wrapper.get('#member-age').element.value).toBe('31')
+        expect(wrapper.get('#member-age-help').text()).toContain('매년 1월 1일')
         expect(wrapper.get('#member-registered-date').element.value).toBe('2026-03-15')
         expect(wrapper.get('#member-registered-date').element.disabled).toBe(true)
         await wrapper.get('form').trigger('submit')

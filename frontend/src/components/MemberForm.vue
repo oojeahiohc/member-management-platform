@@ -99,7 +99,9 @@ function submitForm() {
                 <div class="form-field">
                     <label class="form-field__label" for="member-age">나이</label>
                     <input id="member-age" class="native-control" v-model.number="form.age" type="number" min="0"
-                        max="150" step="1" placeholder="나이 입력" required>
+                        :max="Math.max(150, member?.age ?? 0)" step="1" placeholder="현재 나이 입력"
+                        aria-describedby="member-age-help" required>
+                    <p id="member-age-help" class="form-note">매년 1월 1일에 나이가 1세씩 증가합니다.</p>
                 </div>
                 <div class="form-field">
                     <label class="form-field__label" for="member-gender">성별</label>

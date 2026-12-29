@@ -1,9 +1,13 @@
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import JSON, CheckConstraint, Date, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
+
+
+def current_age_year():
+    return datetime.now(timezone(timedelta(hours=9))).year
 
 
 class Member(Base):
@@ -24,6 +28,7 @@ class Member(Base):
 
     name: Mapped[str] = mapped_column(Text)
     age: Mapped[int] = mapped_column(Integer)
+    age_base_year: Mapped[int] = mapped_column(Integer, default=current_age_year)
     gender: Mapped[str] = mapped_column(Text)
     region: Mapped[str] = mapped_column(Text)
     registered_date: Mapped[date | None] = mapped_column(Date, server_default=func.current_date())
