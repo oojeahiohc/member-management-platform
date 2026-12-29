@@ -217,8 +217,6 @@ onMounted(() => refresh())
             <button class="neutral-button" type="button" :disabled="busy" @click="refresh()">
                 새로 고침
             </button>
-            <Button type="button" severity="secondary" :label="showArchived ? '내 조직 보기' : '보관된 조직 보기'"
-                :disabled="busy" @click="toggleArchived" />
             <Button type="button" severity="secondary" label="비밀번호 변경" :disabled="busy"
                 @click="openDialog('password')" />
         </div>
@@ -227,7 +225,11 @@ onMounted(() => refresh())
             <h1 id="spaces-title" ref="viewHeading" class="page-title" tabindex="-1">
                 {{ showArchived ? '보관된 조직' : '내 조직' }}
             </h1>
-            <Button v-if="!showArchived" type="button" icon="pi pi-plus" label="조직 만들기" :disabled="busy" @click="openDialog('create')" />
+            <div class="action-row">
+                <Button type="button" severity="secondary" :label="showArchived ? '내 조직 보기' : '보관된 조직 보기'"
+                    :disabled="busy" @click="toggleArchived" />
+                <Button v-if="!showArchived" type="button" icon="pi pi-plus" label="조직 만들기" :disabled="busy" @click="openDialog('create')" />
+            </div>
         </div>
 
         <AppNotice v-if="!showArchived && route.query.organizationUnavailable === '1'"
@@ -283,9 +285,9 @@ onMounted(() => refresh())
                 </div>
                 <div class="form-field">
                     <label class="form-field__label" for="new-password">새 비밀번호</label>
-                    <InputText id="new-password" v-model="next" type="password" fluid minlength="15" maxlength="128"
+                    <InputText id="new-password" v-model="next" type="password" fluid minlength="8"
                         autocomplete="new-password" aria-describedby="new-password-help" :disabled="busy" required />
-                    <p id="new-password-help" class="form-note">15~128자를 입력하세요.</p>
+                    <p id="new-password-help" class="form-note">8자 이상 입력하세요.</p>
                 </div>
                 <p class="dialog-copy">비밀번호 변경 후 다시 로그인해야 합니다.</p>
             </template>

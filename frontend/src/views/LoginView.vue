@@ -107,9 +107,9 @@ function toggleMode() {
                         <!-- CSS: 회원가입 제목 및 안내 문구 -->
                         <h2 class="login-signup-heading">회원가입</h2>
                         <p class="login-signup-note">
-                            <span id="username-help">아이디는 영문 소문자로 시작하며 영문 소문자, 숫자, 밑줄로 3~40자를 입력하세요.</span>
+                            <span id="username-help">아이디는 영문 소문자로 시작하며 영문 소문자, 숫자, 밑줄로 5~10자를 입력하세요.</span>
                             <br>
-                            <span id="password-help">비밀번호는 15~128자를 입력하세요.</span>
+                            <span id="password-help">비밀번호는 8자 이상 입력하세요.</span>
                         </p>
                     </template>
 
@@ -121,7 +121,7 @@ function toggleMode() {
                         <InputText id="username" v-model.trim="username" fluid
                             :aria-describedby="signupMode ? 'username-help' : undefined"
                             autocomplete="username" placeholder="아이디를 입력해 주세요."
-                            :pattern="signupMode ? '[a-z][a-z0-9_]{2,39}' : undefined" :disabled="busy" required />
+                            :pattern="signupMode ? '[a-z][a-z0-9_]{4,9}' : undefined" :disabled="busy" required />
                     </div>
 
                     <!-- CSS: Label과 Input 사이의 간격 -->
@@ -130,8 +130,7 @@ function toggleMode() {
                         <!-- PrimeVue Style: fluid로 부모 영역의 전체 너비 사용 -->
                         <InputText id="password" v-model="password" type="password" fluid
                             :aria-describedby="signupMode ? 'password-help' : undefined"
-                            placeholder="비밀번호를 입력해 주세요." :minlength="signupMode ? 15 : undefined"
-                            :maxlength="signupMode ? 128 : undefined"
+                            placeholder="비밀번호를 입력해 주세요." :minlength="signupMode ? 8 : undefined"
                             :autocomplete="signupMode ? 'new-password' : 'current-password'" :disabled="busy" required />
                     </div>
                 </div>

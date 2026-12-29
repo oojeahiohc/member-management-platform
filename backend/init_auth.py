@@ -5,8 +5,8 @@ from pwdlib import PasswordHash
 # 1. 관리자 비밀번호 입력 및 검증
 password = getpass("관리자 비밀번호: ")
 
-if len(password) < 5:
-    raise SystemExit("5자 이상 입력하세요.")
+if len(password) < 8:
+    raise SystemExit("8자 이상 입력하세요.")
 
 # 2. 비밀번호 해시 생성
 digest = PasswordHash.recommended().hash(password)

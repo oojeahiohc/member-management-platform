@@ -52,13 +52,13 @@ class LoginRequest(BaseModel):
 class Signup(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    username: str = Field(pattern=r"^[a-z][a-z0-9_]{2,39}$")
-    password: str = Field(min_length=15, max_length=128)
+    username: str = Field(pattern=r"^[a-z][a-z0-9_]{4,9}$")
+    password: str = Field(min_length=8)
 
 
 class PasswordChange(BaseModel):
     current: str
-    new: str = Field(min_length=15, max_length=128)
+    new: str = Field(min_length=8)
 
 
 class SpaceName(BaseModel):

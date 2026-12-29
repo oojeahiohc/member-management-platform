@@ -37,7 +37,7 @@ def main():
             password = getpass("새 비밀번호: ")
 
             if (
-                not 15 <= len(password) <= 128
+                len(password) < 8
                 or password != getpass("다시 입력: ")
             ):
                 raise SystemExit("비밀번호를 확인하세요.")

@@ -42,7 +42,11 @@ it('조직명이 공백이면 생성 요청 없이 입력란에 오류를 연결
     vi.spyOn(http, 'get').mockResolvedValue({ data: [] })
     const post = vi.spyOn(http, 'post').mockResolvedValue({})
     const wrapper = await mountSpaces()
-    await wrapper.get('.page-heading button').trigger('click')
+    const topButtons = wrapper.findAll('.page-layout > .action-row button')
+    const headingButtons = wrapper.findAll('.page-heading button')
+    expect(topButtons.map(button => button.text())).toEqual(['새로 고침', '비밀번호 변경'])
+    expect(headingButtons.map(button => button.text())).toEqual(['보관된 조직 보기', '조직 만들기'])
+    await headingButtons[1].trigger('click')
     await wrapper.get('#space-name').setValue('   ')
     await wrapper.get('form').trigger('submit')
 
@@ -53,7 +57,8 @@ it('조직명이 공백이면 생성 요청 없이 입력란에 오류를 연결
 
 async function createSpace() {
     const wrapper = await mountSpaces()
-    await wrapper.get('.page-heading button').trigger('click')
+    const createButton = wrapper.findAll('.page-heading button').find(button => button.text() === '조직 만들기')
+    await createButton.trigger('click')
     await wrapper.get('#space-name').setValue('새 조직')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
@@ -125,7 +130,7 @@ const archivedOwner = { id: 10, name: '보관 조직', role: 'owner', accepted: 
 const archivedViewer = { id: 11, name: '조회 조직', role: 'viewer', accepted: true }
 
 async function toggleArchived(wrapper) {
-    const toggle = wrapper.findAll('.action-row button')
+    const toggle = wrapper.findAll('.page-heading button')
         .find(button => ['보관된 조직 보기', '내 조직 보기'].includes(button.text()))
     await toggle.trigger('click')
     await flushPromises()
