@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, CheckConstraint, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -6,7 +6,11 @@ from app.database import Base
 
 class Member(Base):
     __tablename__ = "member"
-    __table_args__ = {"sqlite_autoincrement": True}
+    __table_args__ = (
+        UniqueConstraint("org_id", "member_no", name="uq_member_org_no"),
+        CheckConstraint("member_no > 0", name="ck_member_no_positive"),
+        {"sqlite_autoincrement": True}
+    )
 
     member_id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
@@ -14,6 +18,7 @@ class Member(Base):
         ForeignKey("organization.id", name="fk_member_org"),
         index=True
     )
+    member_no: Mapped[int] = mapped_column(Integer)
 
     name: Mapped[str] = mapped_column(Text)
     age: Mapped[int] = mapped_column(Integer)

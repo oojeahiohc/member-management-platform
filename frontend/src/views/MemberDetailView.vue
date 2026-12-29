@@ -37,7 +37,7 @@ const { member, loading, notFound, errorMessage } = useMemberDetail(route.params
                 <dl class="detail-grid">
                     <div>
                         <dt>회원 번호</dt>
-                        <dd>{{ member.member_id }}</dd>
+                        <dd>{{ member.member_no }}</dd>
                     </div>
                     <div>
                         <dt>나이</dt>

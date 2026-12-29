@@ -30,7 +30,7 @@ class SQLiteMigrationTest(unittest.TestCase):
         self.alembic("upgrade", "head")
         self.alembic("upgrade", "head")
         self.alembic("check")
-        self.assertEqual(self.db.execute("SELECT version_num FROM alembic_version").fetchone(), ("0009",))
+        self.assertEqual(self.db.execute("SELECT version_num FROM alembic_version").fetchone(), ("0010",))
         self.assertEqual(self.db.execute("SELECT count(*) FROM account").fetchone(), (0,))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
@@ -53,19 +53,43 @@ class SQLiteMigrationTest(unittest.TestCase):
         self.db.execute("UPDATE member SET extra = ?", (json.dumps({"1": 0}),))
         self.alembic("upgrade", "head")
 
-        row = self.db.execute("SELECT member_id, name, email, org_id, active, extra FROM member").fetchone()
+        row = self.db.execute("SELECT member_id, name, email, org_id, active, extra, member_no FROM member").fetchone()
         self.assertEqual(row[:5], (1, "기존 회원", "test@example.invalid", 1, 1))
         self.assertEqual(json.loads(row[5]), {"1": 0})
+        self.assertEqual(row[6], 1)
         stats = self.db.execute("SELECT statistics FROM custom_field").fetchone()[0]
         self.assertEqual(json.loads(stats), ["count", "sum", "average"])
         link = self.db.execute("SELECT account_id, org_id, role, accepted FROM membership").fetchone()
         self.assertEqual(link, (1, 1, "owner", 1))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         added = self.db.execute("""
-            INSERT INTO member (name, age, gender, region, org_id, extra, active)
-            VALUES ('신규 회원', 30, '남성', '서울', 1, '{}', 1)
+            INSERT INTO member (name, age, gender, region, org_id, extra, active, member_no)
+            VALUES ('신규 회원', 30, '남성', '서울', 1, '{}', 1, 2)
         """)
         self.assertEqual(added.lastrowid, 3)
+
+    def test_member_number_backfill_and_constraints(self):
+        self.alembic("upgrade", "0009")
+        self.db.executescript("""
+            INSERT INTO organization (id, name, archived) VALUES (2, '다른 조직', 0);
+            INSERT INTO member (member_id, org_id, name, age, gender, region, extra, active)
+            VALUES (5, 1, '첫 회원', 20, '남성', '서울', '{}', 1),
+                   (7, 2, '타 조직 첫 회원', 20, '남성', '대구', '{}', 1),
+                   (9, 1, '비활성 회원', 20, '남성', '부산', '{}', 0),
+                   (12, 2, '타 조직 둘째 회원', 20, '남성', '제주', '{}', 1);
+        """)
+        self.alembic("upgrade", "head")
+        rows = self.db.execute("""
+            SELECT member_id, org_id, member_no, active FROM member ORDER BY member_id
+        """).fetchall()
+        self.assertEqual(rows, [(5, 1, 1, 1), (7, 2, 1, 1), (9, 1, 2, 0), (12, 2, 2, 1)])
+
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE member SET member_no = 1 WHERE member_id = 9")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE member SET member_no = 0 WHERE member_id = 9")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE member SET member_no = NULL WHERE member_id = 9")
 
     def test_missing_admin_rolls_back_schema_and_data(self):
         self.alembic("upgrade", "0002")

@@ -32,7 +32,7 @@ const emit = defineEmits(['status'])
             </thead>
             <tbody>
                 <tr v-for="member in members" :key="member.member_id">
-                    <td class="numeric">{{ member.member_id }}</td>
+                    <td class="numeric">{{ member.member_no }}</td>
                     <td>
                         <RouterLink class="text-link" :to="'/members/' + member.member_id">
                             {{ member.name }}

@@ -7,7 +7,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['status'])
-const target = computed(() => props.member.name + ' 회원 ' + props.member.member_id + '번')
+const target = computed(() => props.member.name + ' 회원 ' + props.member.member_no + '번')
 const statusLabel = computed(() => props.member.active ? '비활성화' : '재활성화')
 </script>
 

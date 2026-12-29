@@ -32,6 +32,7 @@ class MemberResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     member_id: int
+    member_no: int
     name: str
     age: int
     gender: str

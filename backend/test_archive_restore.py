@@ -99,9 +99,9 @@ class ArchiveRestoreTest(unittest.TestCase):
                       required=False, visible=False, position=2, statistics=["distribution"], archived=True),
                 Field(id=20, org_id=2, label="타 조직 항목", kind="text", options=[],
                       required=False, visible=True, position=1, archived=True),
-                Member(member_id=1, org_id=1, name="활성 회원", age=29, gender="여성", region="서울",
+                Member(member_id=1, member_no=1, org_id=1, name="활성 회원", age=29, gender="여성", region="서울",
                        email="test@example.invalid", extra={"10": 0, "11": "A"}, active=True),
-                Member(member_id=2, org_id=1, name="비활성 회원", age=30, gender="남성", region="대구",
+                Member(member_id=2, member_no=2, org_id=1, name="비활성 회원", age=30, gender="남성", region="대구",
                        extra={"10": 17, "11": "B"}, active=False)
             ])
 
@@ -139,7 +139,7 @@ class ArchiveRestoreTest(unittest.TestCase):
 
         detail = self.request("GET", "/members/1", org_id=1)
         self.assertEqual(detail["extra"], {})
-        update = {key: value for key, value in detail.items() if key not in ("member_id", "active")}
+        update = {key: value for key, value in detail.items() if key not in ("member_id", "member_no", "active")}
         update["name"] = "보관 중 수정"
         self.request("PUT", "/members/1", org_id=1, data=update)
         newcomer = self.request("POST", "/members", org_id=1, status=201, data={
@@ -197,7 +197,7 @@ class ArchiveRestoreTest(unittest.TestCase):
         })
 
         self.request("PATCH", "/fields/10/restore", org_id=1)
-        old_form = {key: value for key, value in old_detail.items() if key not in ("member_id", "active")}
+        old_form = {key: value for key, value in old_detail.items() if key not in ("member_id", "member_no", "active")}
         old_form["name"] = "오래된 입력 폼"
         self.request("PUT", "/members/1", org_id=1, data=old_form, status=409)
         restored = self.request("GET", "/members/1", org_id=1)
@@ -206,11 +206,30 @@ class ArchiveRestoreTest(unittest.TestCase):
         path = f"/members/{newcomer['member_id']}"
         detail = self.request("GET", path, org_id=1)
         self.assertEqual(detail["extra"], {})
-        form = {key: value for key, value in detail.items() if key not in ("member_id", "active")}
+        form = {key: value for key, value in detail.items() if key not in ("member_id", "member_no", "active")}
         self.request("PUT", path, org_id=1, data=form, status=422)
         form["extra"] = {"10": 0}
         self.request("PUT", path, org_id=1, data=form)
         self.assertEqual(self.request("GET", path, org_id=1)["extra"], {"10": 0})
+
+    def test_member_numbers_are_independent_and_preserved(self):
+        form = {"name": "신규 회원", "age": 25, "gender": "남성", "region": "제주", "extra": {"10": 0}}
+        first_org = self.request("POST", "/members", org_id=1, status=201, data=form)
+        self.assertEqual(first_org["member_no"], 3)
+
+        other_form = {**form, "extra": {}}
+        second_org = self.request("POST", "/members", account_id=4, org_id=2, status=201, data=other_form)
+        self.assertEqual(second_org["member_no"], 1)
+        self.assertNotEqual(first_org["member_id"], second_org["member_id"])
+
+        first_path = f"/members/{first_org['member_id']}"
+        self.request("PATCH", first_path + "/status", org_id=1, data={"active": False})
+        next_member = self.request("POST", "/members", org_id=1, status=201, data=form)
+        self.assertEqual(next_member["member_no"], 4)
+        self.request("PATCH", first_path + "/status", org_id=1, data={"active": True})
+        self.assertEqual(self.request("GET", first_path, org_id=1)["member_no"], 3)
+        self.assertEqual([row["member_no"] for row in self.request("GET", "/members", org_id=1)], [1, 3, 4])
+        self.assertEqual([row["member_no"] for row in self.request("GET", "/members", account_id=4, org_id=2)], [1])
 
     def test_organization_restore_preserves_members_and_memberships(self):
         spaces = self.request("GET", "/spaces")

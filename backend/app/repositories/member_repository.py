@@ -1,5 +1,6 @@
-from sqlalchemy import select
+from sqlalchemy import func, select, update as sql_update
 
+from app.models.account import Organization
 from app.models.member_entity import Member
 
 
@@ -28,8 +29,27 @@ def find_by_id(db, org_id, member_id, *, for_update=False):
 
 # 3. 회원 등록
 def create(db, org_id, member):
+    # 같은 조직에서 동시에 회원을 등록할 때 번호 계산을 직렬화
+    if db.get_bind().dialect.name == "sqlite":
+        # SQLite는 FOR UPDATE를 지원하지 않으므로 먼저 쓰기 잠금 획득
+        db.execute(
+            sql_update(Organization).where(Organization.id == org_id)
+            .values(name=Organization.name)
+        )
+    else:
+        db.scalar(
+            select(Organization.id).where(Organization.id == org_id).with_for_update()
+        )
+
+    # 비활성 회원도 포함하여 이미 부여한 번호를 유지
+    member_no = db.scalar(
+        select(func.coalesce(func.max(Member.member_no), 0) + 1)
+        .where(Member.org_id == org_id)
+    )
+
     row = Member(
         org_id=org_id,
+        member_no=member_no,
         **member.model_dump()
     )
 

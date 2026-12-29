@@ -5,7 +5,9 @@ from sqlalchemy import select
 from app.database import engine, SessionLocal
 from app.models.account import Organization
 from app.models.field import Field
+from app.models.member import MemberRequest
 from app.models.member_entity import Member
+from app.repositories import member_repository as repo
 
 
 # 1. 개발용 Database 확인
@@ -51,8 +53,7 @@ with SessionLocal.begin() as db:
         .where(Member.org_id == org.id)
         .limit(1)
     ) is None:
-        db.add(Member(
-            org_id=org.id,
+        repo.create(db, org.id, MemberRequest(
             name="홍길동",
             age=28,
             gender="남성",
