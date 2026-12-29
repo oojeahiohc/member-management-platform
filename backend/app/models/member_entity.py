@@ -1,4 +1,6 @@
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, Integer, String, Text, UniqueConstraint
+from datetime import date
+
+from sqlalchemy import JSON, CheckConstraint, Date, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -24,6 +26,7 @@ class Member(Base):
     age: Mapped[int] = mapped_column(Integer)
     gender: Mapped[str] = mapped_column(Text)
     region: Mapped[str] = mapped_column(Text)
+    registered_date: Mapped[date | None] = mapped_column(Date, server_default=func.current_date())
 
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
 

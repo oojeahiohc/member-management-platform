@@ -34,6 +34,7 @@ describe('MemberForm', () => {
     it('입력한 회원 정보를 submit한다', async () => {
         const wrapper = mount(MemberForm)
 
+        expect(wrapper.find('#member-registered-date').exists()).toBe(false)
         expect(wrapper.findAll('#member-region option').map(option => option.element.value)).toEqual([
             '서울', '부산', '대구', '인천', '대전', '울산', '세종',
             '경기', '충청', '경상', '강원', '전라', '제주'
@@ -55,7 +56,7 @@ describe('MemberForm', () => {
     })
 
     // 2. 기존 회원 정보 표시 테스트
-    it('수정 회원 정보를 표시한다', () => {
+    it('수정 회원 정보 및 변경할 수 없는 등록일을 표시한다', async () => {
 
         const wrapper = mount(MemberForm, {
             props: {
@@ -64,7 +65,8 @@ describe('MemberForm', () => {
                     name: '김철수',
                     age: 31,
                     gender: '남성',
-                    region: '전라'
+                    region: '전라',
+                    registered_date: '2026-03-15'
                 }
             }
         })
@@ -73,6 +75,10 @@ describe('MemberForm', () => {
             wrapper.get('#member-name').element.value
         ).toBe('김철수')
         expect(wrapper.get('#member-region').element.value).toBe('전라')
+        expect(wrapper.get('#member-registered-date').element.value).toBe('2026-03-15')
+        expect(wrapper.get('#member-registered-date').element.disabled).toBe(true)
+        await wrapper.get('form').trigger('submit')
+        expect(wrapper.emitted('submit')[0][0]).not.toHaveProperty('registered_date')
     })
 
     // 3. 사용자 정의 항목 및 숫자 0 저장 테스트

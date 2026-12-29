@@ -24,7 +24,11 @@ const emit = defineEmits(['status'])
         </div>
 
         <!-- CSS: 항목이 많아지면 자동 줄 바꿈 -->
-        <dl v-if="columns.length" class="member-card__fields">
+        <dl class="member-card__fields">
+            <div>
+                <dt>등록일</dt>
+                <dd>{{ member.registered_date ?? '-' }}</dd>
+            </div>
             <div v-for="field in columns" :key="field.id">
                 <dt>{{ field.label }}</dt>
                 <dd>{{ member.extra?.[field.id] ?? '-' }}</dd>

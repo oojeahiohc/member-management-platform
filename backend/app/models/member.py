@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -37,6 +38,7 @@ class MemberResponse(BaseModel):
     age: int
     gender: str
     region: str
+    registered_date: date | None
     extra: dict[str, object]
     active: bool
 

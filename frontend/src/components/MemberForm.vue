@@ -116,6 +116,11 @@ function submitForm() {
                         </option>
                     </select>
                 </div>
+                <div v-if="member" class="form-field">
+                    <label class="form-field__label" for="member-registered-date">등록일</label>
+                    <input id="member-registered-date" class="native-control" type="text"
+                        :value="member.registered_date ?? '-'" disabled>
+                </div>
             </div>
         </fieldset>
 

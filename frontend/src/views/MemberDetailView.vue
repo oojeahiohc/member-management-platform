@@ -51,6 +51,10 @@ const { member, loading, notFound, errorMessage } = useMemberDetail(route.params
                         <dt>지역</dt>
                         <dd>{{ member.region }}</dd>
                     </div>
+                    <div>
+                        <dt>등록일</dt>
+                        <dd>{{ member.registered_date ?? '-' }}</dd>
+                    </div>
                 </dl>
             </section>
 

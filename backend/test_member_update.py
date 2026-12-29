@@ -1,4 +1,5 @@
 import unittest
+from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -13,6 +14,7 @@ class MemberUpdateTest(unittest.TestCase):
     def setUp(self):
         self.row = SimpleNamespace(
             member_id=7, member_no=2, org_id=3, name="기존", age=29, gender="여성", region="서울",
+            registered_date=date(2025, 1, 1),
             extra={"1": 0, "2": "보관된 값"}, active=True
         )
         self.db = Mock()
@@ -21,7 +23,7 @@ class MemberUpdateTest(unittest.TestCase):
             SimpleNamespace(id=1, kind="integer", required=False)
         ]
         detail = service.get_member(self.db, 3, 7)
-        self.form = detail.model_dump(exclude={"member_id", "member_no", "active"})
+        self.form = detail.model_dump(exclude={"member_id", "member_no", "registered_date", "active"})
 
     def test_stale_edit_cannot_overwrite_age(self):
         self.row.age = 35

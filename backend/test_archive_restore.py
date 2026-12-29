@@ -7,7 +7,7 @@ from unittest.mock import patch
 from urllib.parse import urlsplit
 
 import jwt
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, func, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -139,7 +139,7 @@ class ArchiveRestoreTest(unittest.TestCase):
 
         detail = self.request("GET", "/members/1", org_id=1)
         self.assertEqual(detail["extra"], {})
-        update = {key: value for key, value in detail.items() if key not in ("member_id", "member_no", "active")}
+        update = {key: value for key, value in detail.items() if key not in ("member_id", "member_no", "registered_date", "active")}
         update["name"] = "보관 중 수정"
         self.request("PUT", "/members/1", org_id=1, data=update)
         newcomer = self.request("POST", "/members", org_id=1, status=201, data={
@@ -197,7 +197,7 @@ class ArchiveRestoreTest(unittest.TestCase):
         })
 
         self.request("PATCH", "/fields/10/restore", org_id=1)
-        old_form = {key: value for key, value in old_detail.items() if key not in ("member_id", "member_no", "active")}
+        old_form = {key: value for key, value in old_detail.items() if key not in ("member_id", "member_no", "registered_date", "active")}
         old_form["name"] = "오래된 입력 폼"
         self.request("PUT", "/members/1", org_id=1, data=old_form, status=409)
         restored = self.request("GET", "/members/1", org_id=1)
@@ -206,7 +206,7 @@ class ArchiveRestoreTest(unittest.TestCase):
         path = f"/members/{newcomer['member_id']}"
         detail = self.request("GET", path, org_id=1)
         self.assertEqual(detail["extra"], {})
-        form = {key: value for key, value in detail.items() if key not in ("member_id", "member_no", "active")}
+        form = {key: value for key, value in detail.items() if key not in ("member_id", "member_no", "registered_date", "active")}
         self.request("PUT", path, org_id=1, data=form, status=422)
         form["extra"] = {"10": 0}
         self.request("PUT", path, org_id=1, data=form)
@@ -230,6 +230,25 @@ class ArchiveRestoreTest(unittest.TestCase):
         self.assertEqual(self.request("GET", first_path, org_id=1)["member_no"], 3)
         self.assertEqual([row["member_no"] for row in self.request("GET", "/members", org_id=1)], [1, 3, 4])
         self.assertEqual([row["member_no"] for row in self.request("GET", "/members", account_id=4, org_id=2)], [1])
+
+    def test_member_registration_date_is_generated_and_preserved(self):
+        form = {"name": "신규 회원", "age": 25, "gender": "남성", "region": "제주", "extra": {"10": 0}}
+        self.request("POST", "/members", org_id=1, status=422, data={**form, "registered_date": "2000-01-01"})
+        member = self.request("POST", "/members", org_id=1, status=201, data=form)
+
+        with self.Session() as db:
+            today = db.scalar(select(func.current_date())).isoformat()
+            self.assertEqual(member["registered_date"], today)
+            self.assertEqual(db.get(Member, member["member_id"]).registered_date.isoformat(), today)
+
+        path = f"/members/{member['member_id']}"
+        detail = self.request("GET", path, org_id=1)
+        self.assertEqual(detail["registered_date"], today)
+        update = {**form, "name": "수정 회원", "version": detail["version"]}
+        self.request("PUT", path, org_id=1, status=422, data={**update, "registered_date": "2000-01-01"})
+        self.request("PUT", path, org_id=1, data=update)
+        self.assertEqual(self.request("GET", path, org_id=1)["registered_date"], today)
+        self.assertEqual(self.request("GET", "/members", org_id=1)[-1]["registered_date"], today)
 
     def test_organization_restore_preserves_members_and_memberships(self):
         spaces = self.request("GET", "/spaces")

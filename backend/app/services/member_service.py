@@ -48,7 +48,7 @@ def present(row, field_ids):
 
 def _detail(row, field_ids):
     # JSON 항목의 순서가 달라도 같은 회원 정보에는 같은 버전을 부여
-    data = present(row, field_ids).model_dump()
+    data = present(row, field_ids).model_dump(mode="json")
     snapshot = json.dumps(data, sort_keys=True).encode()
     version = hashlib.sha256(snapshot).hexdigest()
     return MemberDetailResponse(**data, version=version)

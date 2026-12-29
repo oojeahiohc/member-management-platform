@@ -30,7 +30,7 @@ class SQLiteMigrationTest(unittest.TestCase):
         self.alembic("upgrade", "head")
         self.alembic("upgrade", "head")
         self.alembic("check")
-        self.assertEqual(self.db.execute("SELECT version_num FROM alembic_version").fetchone(), ("0010",))
+        self.assertEqual(self.db.execute("SELECT version_num FROM alembic_version").fetchone(), ("0011",))
         self.assertEqual(self.db.execute("SELECT count(*) FROM account").fetchone(), (0,))
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
 
@@ -53,10 +53,11 @@ class SQLiteMigrationTest(unittest.TestCase):
         self.db.execute("UPDATE member SET extra = ?", (json.dumps({"1": 0}),))
         self.alembic("upgrade", "head")
 
-        row = self.db.execute("SELECT member_id, name, email, org_id, active, extra, member_no FROM member").fetchone()
+        row = self.db.execute("SELECT member_id, name, email, org_id, active, extra, member_no, registered_date FROM member").fetchone()
         self.assertEqual(row[:5], (1, "기존 회원", "test@example.invalid", 1, 1))
         self.assertEqual(json.loads(row[5]), {"1": 0})
         self.assertEqual(row[6], 1)
+        self.assertIsNone(row[7])
         stats = self.db.execute("SELECT statistics FROM custom_field").fetchone()[0]
         self.assertEqual(json.loads(stats), ["count", "sum", "average"])
         link = self.db.execute("SELECT account_id, org_id, role, accepted FROM membership").fetchone()
@@ -67,6 +68,7 @@ class SQLiteMigrationTest(unittest.TestCase):
             VALUES ('신규 회원', 30, '남성', '서울', 1, '{}', 1, 2)
         """)
         self.assertEqual(added.lastrowid, 3)
+        self.assertEqual(self.db.execute("SELECT registered_date = CURRENT_DATE FROM member WHERE member_id = 3").fetchone(), (1,))
 
     def test_member_number_backfill_and_constraints(self):
         self.alembic("upgrade", "0009")

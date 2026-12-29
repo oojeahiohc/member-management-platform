@@ -23,6 +23,7 @@ const emit = defineEmits(['status'])
                     <th scope="col" class="numeric">나이</th>
                     <th scope="col">성별</th>
                     <th scope="col">지역</th>
+                    <th scope="col">등록일</th>
                     <th v-for="field in columns" :key="field.id" scope="col"
                         :class="{ numeric: ['integer', 'decimal'].includes(field.kind) }">
                         {{ field.label }}
@@ -41,6 +42,7 @@ const emit = defineEmits(['status'])
                     <td class="numeric">{{ member.age }}</td>
                     <td>{{ member.gender }}</td>
                     <td>{{ member.region }}</td>
+                    <td>{{ member.registered_date ?? '-' }}</td>
                     <td v-for="field in columns" :key="field.id"
                         :class="{ numeric: ['integer', 'decimal'].includes(field.kind) }">
                         {{ member.extra?.[field.id] ?? '-' }}
