@@ -349,7 +349,9 @@ async function restore() {
             <div class="form-field">
                 <label class="form-field__label" for="field-position">표시 순서</label>
                 <input id="field-position" class="native-control" v-model.number="draft.position"
-                    type="number" min="0" max="9999" step="1" :disabled="busy" required>
+                    type="number" min="0" max="9999" step="1" :disabled="busy" required
+                    aria-describedby="field-position-help">
+                <p id="field-position-help" class="form-note">순서가 같으면 먼저 생성한 항목이 앞에 표시됩니다.</p>
             </div>
 
             <div class="checkbox-row">
