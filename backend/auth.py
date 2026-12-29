@@ -38,7 +38,7 @@ app_origins = {
 passwords = PasswordHash.recommended()
 
 COOKIE_NAME = "__Host-access_token"
-TOKEN_MINUTES = 15
+TOKEN_MINUTES = 60
 
 DB = Depends(get_db, scope="function")
 
