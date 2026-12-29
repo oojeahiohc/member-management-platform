@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import Button from 'primevue/button'
 import Select from 'primevue/select'
 import AppNotice from './components/AppNotice.vue'
 import http from './api/http'
@@ -53,15 +54,12 @@ const organizationOptions = computed(() => {
   }
 
   // 동일한 조직명은 ID로 구분
-  return [
-    ...options.map(item => ({
-      value: item.id,
-      label: options.filter(option => option.name === item.name).length > 1
-        ? item.name + ' (ID: ' + item.id + ')'
-        : item.name
-    })),
-    { value: 'spaces', label: '내 조직으로 이동' }
-  ]
+  return options.map(item => ({
+    value: item.id,
+    label: options.filter(option => option.name === item.name).length > 1
+      ? item.name + ' (ID: ' + item.id + ')'
+      : item.name
+  }))
 })
 
 // 조직에 입장하면 선택 가능한 조직 조회
@@ -98,11 +96,6 @@ watch(ready, async (value, _, onCleanup) => {
 function switchOrganization(value) {
   if (switching.value || loggingOut.value) return
 
-  if (value === 'spaces') {
-    location.replace('/spaces')
-    return
-  }
-
   if (value === currentOrgId.value) return
 
   const target = organizations.value.find(space => String(space.id) === value)
@@ -114,6 +107,12 @@ function switchOrganization(value) {
   // 조직 ID 저장 및 Store 초기화를 위한 Page Reload
   auth.selectOrganization(target.id)
   location.replace('/members')
+}
+
+function openOrganizationList() {
+  if (switching.value || loggingOut.value) return
+
+  location.replace('/spaces')
 }
 
 // 4. 로그아웃
@@ -183,12 +182,17 @@ async function logout() {
 
   <!-- CSS: 로그인 화면은 기존 Layout 유지 -->
   <main :class="{ 'app-container app-content': route.path !== '/login' }">
-    <!-- CSS: 메뉴 아래 조직 Dropdown 배치 -->
+    <!-- CSS: 메뉴 아래 조직 Dropdown 및 조직 목록 Button 배치 -->
     <div v-if="ready" class="organization-switch">
-      <Select class="organization-select" :model-value="currentOrgId" :options="organizationOptions"
-        option-label="label" option-value="value" :pt="{ overlay: { class: 'organization-select-overlay' } }"
-        aria-label="조직 선택" :loading="loadingOrganizations" :disabled="switching || loggingOut"
-        @update:model-value="switchOrganization" />
+      <span id="current-organization-label" class="form-field__label">현재 조직</span>
+      <div class="organization-switch__row">
+        <Select class="organization-select" :model-value="currentOrgId" :options="organizationOptions"
+          option-label="label" option-value="value" :pt="{ overlay: { class: 'organization-select-overlay' } }"
+          aria-labelledby="current-organization-label" :loading="loadingOrganizations" :disabled="switching || loggingOut"
+          @update:model-value="switchOrganization" />
+        <Button type="button" severity="secondary" label="조직 목록" :disabled="switching || loggingOut"
+          @click="openOrganizationList" />
+      </div>
       <AppNotice :message="organizationError" severity="error" />
     </div>
 

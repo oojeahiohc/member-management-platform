@@ -260,7 +260,6 @@ onMounted(() => refresh())
                 <span class="status-tag" :class="statusOf(space).style">
                     {{ statusOf(space).label }}
                 </span>
-                <small>조직 ID: {{ space.id }}</small>
             </article>
         </div>
     </section>

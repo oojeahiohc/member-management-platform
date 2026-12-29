@@ -97,6 +97,19 @@
     min-width: 0;
 }
 
+.organization-switch__row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    min-width: 0;
+}
+
+.organization-switch__row > .p-button {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 /* 조직 선택 영역과 선택 목록의 공통 색상 */
 .organization-select,
 .organization-select-overlay {
@@ -105,6 +118,7 @@
 
 .organization-select {
     width: min(100%, 240px);
+    min-width: 0;
     --p-select-background: var(--organization-selected-background);
     --p-select-border-color: color-mix(in srgb, var(--color-brand-secondary) 50%, var(--color-text-primary));
     --p-select-hover-border-color: var(--color-brand-primary);
